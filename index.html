@@ -310,7 +310,8 @@
       } else if ((sub.includes('inv_max_ac_charge') || sub.includes('strum_zaryadu')) && !isNaN(v)) {
         document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', Math.round(v) === parseInt(b.dataset.val, 10)));
       }
-      stMsg.innerHTML = '✅ Прийнято (' + rxLog.size + '):<br><span style="font-size:9px;color:#94a3b8;word-break:break-all;">' + Array.from(rxLog).join(', ') + '</span>';
+      stMsg.innerHTML = '✅ (' + rxLog.size + '):<br><span style="font-size:9px;color:#94a3b8;word-break:break-all;">' + Array.from(rxLog).filter(t => t > 'sensor/d').join(', ') + '</span>';
+
     });
     
   };
