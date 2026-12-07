@@ -133,8 +133,7 @@
     </div>
   </div>
 </div>
-<script src="https://jsdelivr.net"></script>
-<script>
+ <script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
@@ -194,25 +193,37 @@
     updGrid();
   };
 
-  const connectMqtt = (cfg) => {
+  const loadLib = () => new Promise((res, rej) => {
+    if (window.mqtt) return res();
+    const s = document.createElement('script');
+    s.src = 'https://cloudflare.com';
+    s.onload = res;
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+
+  const connectMqtt = async (cfg) => {
     if (!cfg.host || !cfg.user || !cfg.pass) {
       cfgBox.classList.remove('hide');
       stMsg.style.color = '#fbbf24';
       stMsg.textContent = 'Заповніть Broker, Логін та Пароль';
       return;
     }
-    if (typeof mqtt === 'undefined') {
+    stMsg.style.color = '#fbbf24';
+    stMsg.textContent = '⏳ Завантаження модуля MQTT...';
+    try {
+      await loadLib();
+    } catch (e) {
       stMsg.style.color = '#f87171';
-      stMsg.textContent = 'Помилка завантаження MQTT.js — оновіть сторінку';
+      stMsg.textContent = '❌ Не вдалося завантажити MQTT.js';
       return;
     }
     if (client) { try { client.end(true); } catch (e) {} }
     pref = (cfg.pref || 'eve230').replace(/\/+$/, '').trim();
     const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '').replace(/:\d+.*$/, '').trim();
-    stMsg.style.color = '#fbbf24';
     stMsg.textContent = `⏳ Підключення до ${hostClean}:8884...`;
 
-    client = mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
+    client = window.mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
       username: cfg.user.trim(),
       password: cfg.pass.trim(),
       clientId: 'cec_web_' + Math.random().toString(16).slice(2, 8),
@@ -322,3 +333,4 @@
 </script>
 </body>
 </html>
+ 
