@@ -51,8 +51,8 @@
     </div>
   </div>
   <div class="sd-modal" id="cfg-box">
-    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">HiveMQ Cloud (зберігається в телефоні)</div>
-    <input class="sd-inp" id="c-host" placeholder="Broker (напр. xxxxx.s1.eu.hivemq.cloud)">
+    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">EMQX Cloud (зберігається в телефоні)</div>
+    <input class="sd-inp" id="c-host" placeholder="Broker">
     <input class="sd-inp" id="c-user" placeholder="MQTT Логін">
     <input class="sd-inp" id="c-pass" type="password" placeholder="MQTT Пароль">
     <input class="sd-inp" id="c-pref" placeholder="Топік-префікс" value="eve230">
@@ -133,75 +133,7 @@
     </div>
   </div>
 </div>
- <script>
-(() => {
-  const $ = (s) => document.querySelector(s);
-  const cfgBox = $('#cfg-box');
-  const stMsg = $('#st-msg');
-  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('hide');
-
-  const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
-  if (saved.host) $('#c-host').value = saved.host;
-  if (saved.user) $('#c-user').value = saved.user;
-  if (saved.pass) $('#c-pass').value = saved.pass;
-  if (saved.pref) $('#c-pref').value = saved.pref;
-
-  let client = null;
-  let pref = saved.pref || 'eve230';
-
-  const pub = (topic, val) => {
-    if (client && client.connected) client.publish(`${pref}/${topic}`, String(val));
-  };
-
-  let pvD = 0, pvM = 0, pvW = 0, loadW = 0, batV = 0, batA = 0, batSoc = 0, tempInv = 0, tempBat = 0, batIn = 0, batOut = 0, gridV = 0, gridF = 50.0, invMode = '';
-
-  const updPv = () => { $('#s-pv-dm').textContent = `${(isNaN(pvD)?0:pvD).toFixed(2)} / ${(isNaN(pvM)?0:pvM).toFixed(1)} kWh`; };
-  const updTemp = () => { $('#s-temp').textContent = `${tempInv}° / ${tempBat}°C`; };
-  const updGrid = () => {
-    const active = gridV > 170 && invMode.includes('Line');
-    $('#l-grid').setAttribute('class', active ? 'flow-on' : 'flow-off');
-    let gW = 0;
-    if (active) {
-      const batChg = batA > 0 ? (batV * batA) : 0;
-      gW = Math.max(0, Math.round(loadW - pvW + batChg));
-    }
-    $('#t-grid-w').textContent = active ? `~${gW} W` : '0 W';
-    $('#t-grid-vf').textContent = `${Math.round(gridV)} V | ${gridF.toFixed(1)} Hz`;
-  };
-  const updBat = () => {
-    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io'), l = $('#l-bat');
-    const inTxt = `+${(isNaN(batIn)?0:batIn).toFixed(2)}`, outTxt = `-${(isNaN(batOut)?0:batOut).toFixed(2)} kWh`;
-    const batW = Math.round(batV * batA);
-    const wTxt = batW > 0 ? `+${batW}W` : `${batW}W`;
-
-    socEl.textContent = `🔋 АКБ: ${batSoc}% (${wTxt})`;
-    valEl.textContent = `${batV.toFixed(2)}V | ${batA > 0 ? '+' : ''}${batA.toFixed(1)}A`;
-
-    if (batA > 0.5) {
-      rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
-      l.setAttribute('stroke', '#38bdf8'); l.setAttribute('class', 'flow-on');
-      ioEl.innerHTML = `<span style="color:#38bdf8">${inTxt}</span> / <span style="color:#94a3b8">${outTxt}</span>`;
-    } else if (batA < -0.5) {
-      rectEl.setAttribute('stroke', '#f87171'); socEl.setAttribute('fill', '#f87171'); valEl.setAttribute('fill', '#f87171');
-      l.setAttribute('stroke', '#f87171'); l.setAttribute('class', 'flow-rev');
-      ioEl.innerHTML = `<span style="color:#94a3b8">${inTxt}</span> / <span style="color:#f87171">${outTxt}</span>`;
-    } else {
-      rectEl.setAttribute('stroke', '#4ade80'); socEl.setAttribute('fill', '#4ade80'); valEl.setAttribute('fill', '#4ade80');
-      l.setAttribute('stroke', '#4ade80'); l.setAttribute('class', 'flow-off');
-      ioEl.innerHTML = `<span style="color:#4ade80">${inTxt} / ${outTxt}</span>`;
-    }
-    updGrid();
-  };
-
-    const loadLib = () => new Promise((res, rej) => {
-    if (window.mqtt) return res();
-    const s = document.createElement('script');
-    s.src = ['ht', 'tps:', '//', 'unpkg', '.com/', 'mqtt@5.10.1', '/dist/', 'mqtt.min.js'].join('');
-    s.onload = res;
-    s.onerror = rej;
-    document.head.appendChild(s);
-  });
-  <script>
+<script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
@@ -396,3 +328,13 @@
   $('#btn-cso').onclick = () => pub('switch/___________________cso_/command', 'ON');
   $('#btn-snu').onclick = () => pub('switch/___________________snu_/command', 'ON');
   $('#btn-bms').onclick = () => pub('switch/charging_switch/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
+  $('#btn-rst').onclick = () => pub('button/_____________________reset_energy_/command', 'PRESS');
+  document.querySelectorAll('.amp-btn').forEach(b => {
+    b.onclick = () => pub('number/___________________________a_/command', b.dataset.val);
+  });
+
+  connectMqtt(saved);
+})();
+</script>
+</body>
+</html>
