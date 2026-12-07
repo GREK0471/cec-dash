@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
-  <title>CEC Anern 6200 + JK BMS (Cloud)</title>
+  <title>CEC Anern 6200 + JK BMS</title>
   <style>
     body { margin: 0; padding: 8px; background: #020617; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #solar-dash { background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 14px; margin: 0 auto 12px; max-width: 680px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 1px solid #1e293b; }
@@ -30,10 +30,11 @@
     .sd-btn:active { transform: scale(0.96); }
     .sd-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 8px rgba(56,189,248,0.45); }
     .sd-btn.bms-on { background: #15803d; border-color: #4ade80; color: #fff; box-shadow: 0 0 8px rgba(74,222,128,0.35); }
-    .sd-modal { display: none; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #38bdf8; margin-bottom: 8px; }
-    .sd-modal.open { display: block; }
+    .sd-modal { display: block; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #38bdf8; margin-bottom: 8px; }
+    .sd-modal.hide { display: none; }
     .sd-inp { width: 100%; box-sizing: border-box; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 7px; margin: 4px 0 8px; font-size: 12px; }
     .sd-save { width: 100%; background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 9px; font-weight: 700; cursor: pointer; }
+    #st-msg { font-size: 11px; color: #fbbf24; margin-top: 7px; text-align: center; font-weight: 600; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
     .flow-on { stroke-dasharray: 6 6; animation: flow 1s linear infinite; }
     .flow-rev { stroke-dasharray: 6 6; animation: flow 1s linear infinite reverse; }
@@ -50,12 +51,13 @@
     </div>
   </div>
   <div class="sd-modal" id="cfg-box">
-    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">Налаштування HiveMQ Cloud (зберігаються в телефоні)</div>
+    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">HiveMQ Cloud (зберігається в телефоні)</div>
     <input class="sd-inp" id="c-host" placeholder="Broker (напр. xxxxx.s1.eu.hivemq.cloud)">
-    <input class="sd-inp" id="c-user" placeholder="MQTT Логін (mqtt_user)">
-    <input class="sd-inp" id="c-pass" type="password" placeholder="MQTT Пароль (mqtt_pass)">
-    <input class="sd-inp" id="c-pref" placeholder="Топік-префікс (напр. eve230)" value="eve230">
+    <input class="sd-inp" id="c-user" placeholder="MQTT Логін">
+    <input class="sd-inp" id="c-pass" type="password" placeholder="MQTT Пароль">
+    <input class="sd-inp" id="c-pref" placeholder="Топік-префікс" value="eve230">
     <button class="sd-save" id="btn-save">💾 Зберегти та підключити</button>
+    <div id="st-msg">Введіть дані та натисніть Зберегти</div>
   </div>
   <svg class="sd-svg" viewBox="0 0 400 220">
     <line id="l-pv" x1="85" y1="55" x2="170" y2="100" stroke="#facc15" stroke-width="3" class="flow-off"/>
@@ -136,11 +138,8 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
-  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('open');
-
-  const stMsg = document.createElement('div');
-  stMsg.style.cssText = 'font-size:11px;color:#fbbf24;margin-top:8px;text-align:center;font-weight:600;';
-  cfgBox.appendChild(stMsg);
+  const stMsg = $('#st-msg');
+  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('hide');
 
   const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
   if (saved.host) $('#c-host').value = saved.host;
@@ -197,17 +196,20 @@
 
   const connectMqtt = (cfg) => {
     if (!cfg.host || !cfg.user || !cfg.pass) {
-      cfgBox.classList.add('open');
+      cfgBox.classList.remove('hide');
+      stMsg.style.color = '#fbbf24';
       stMsg.textContent = 'Заповніть Broker, Логін та Пароль';
       return;
     }
     if (typeof mqtt === 'undefined') {
-      stMsg.textContent = 'Помилка завантаження MQTT.js — перевірте інтернет і оновіть сторінку';
+      stMsg.style.color = '#f87171';
+      stMsg.textContent = 'Помилка завантаження MQTT.js — оновіть сторінку';
       return;
     }
     if (client) { try { client.end(true); } catch (e) {} }
     pref = (cfg.pref || 'eve230').replace(/\/+$/, '').trim();
     const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '').replace(/:\d+.*$/, '').trim();
+    stMsg.style.color = '#fbbf24';
     stMsg.textContent = `⏳ Підключення до ${hostClean}:8884...`;
 
     client = mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
@@ -223,7 +225,7 @@
       stMsg.style.color = '#4ade80';
       stMsg.textContent = '✅ Підключено!';
       $('#mqtt-dot').classList.add('ok');
-      setTimeout(() => cfgBox.classList.remove('open'), 600);
+      setTimeout(() => cfgBox.classList.add('hide'), 700);
       client.subscribe(`${pref}/#`);
     });
     client.on('close', () => $('#mqtt-dot').classList.remove('ok'));
