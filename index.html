@@ -222,9 +222,9 @@
     if (client) { try { client.end(true); } catch (e) {} }
     pref = (cfg.pref || 'eve230').replace(/\/+$/, '').trim();
     const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '').replace(/:\d+.*$/, '').trim();
-    stMsg.textContent = `⏳ Підключення до ${hostClean}:8884...`;
+    stMsg.textContent = `⏳ Підключення до ${hostClean}:8084...`;
 
-    client = window.mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
+    client = window.mqtt.connect(`wss://${hostClean}:8084/mqtt`, {
       username: cfg.user.trim(),
       password: cfg.pass.trim(),
       clientId: 'cec_web_' + Math.random().toString(16).slice(2, 8),
