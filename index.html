@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>CEC Anern 6200 + JK BMS (Cloud)</title>
-  <script src="https://unpkg.com"></script>
   <style>
     body { margin: 0; padding: 8px; background: #020617; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     #solar-dash { background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 14px; margin: 0 auto 12px; max-width: 680px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 1px solid #1e293b; }
@@ -132,11 +131,16 @@
     </div>
   </div>
 </div>
+<script src="https://jsdelivr.net"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
   $('#btn-cfg').onclick = () => cfgBox.classList.toggle('open');
+
+  const stMsg = document.createElement('div');
+  stMsg.style.cssText = 'font-size:11px;color:#fbbf24;margin-top:8px;text-align:center;font-weight:600;';
+  cfgBox.appendChild(stMsg);
 
   const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
   if (saved.host) $('#c-host').value = saved.host;
@@ -192,24 +196,42 @@
   };
 
   const connectMqtt = (cfg) => {
-    if (!cfg.host || !cfg.user || !cfg.pass) { cfgBox.classList.add('open'); return; }
+    if (!cfg.host || !cfg.user || !cfg.pass) {
+      cfgBox.classList.add('open');
+      stMsg.textContent = 'Заповніть Broker, Логін та Пароль';
+      return;
+    }
+    if (typeof mqtt === 'undefined') {
+      stMsg.textContent = 'Помилка завантаження MQTT.js — перевірте інтернет і оновіть сторінку';
+      return;
+    }
     if (client) { try { client.end(true); } catch (e) {} }
-    pref = (cfg.pref || 'eve230').replace(/\/+$/, '');
-    const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/:\d+.*$/, '').trim();
+    pref = (cfg.pref || 'eve230').replace(/\/+$/, '').trim();
+    const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '').replace(/:\d+.*$/, '').trim();
+    stMsg.textContent = `⏳ Підключення до ${hostClean}:8884...`;
 
     client = mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
       username: cfg.user.trim(),
-      password: cfg.pass,
-      reconnectPeriod: 3000
+      password: cfg.pass.trim(),
+      clientId: 'cec_web_' + Math.random().toString(16).slice(2, 8),
+      clean: true,
+      connectTimeout: 8000,
+      reconnectPeriod: 5000
     });
 
     client.on('connect', () => {
+      stMsg.style.color = '#4ade80';
+      stMsg.textContent = '✅ Підключено!';
       $('#mqtt-dot').classList.add('ok');
-      cfgBox.classList.remove('open');
+      setTimeout(() => cfgBox.classList.remove('open'), 600);
       client.subscribe(`${pref}/#`);
     });
     client.on('close', () => $('#mqtt-dot').classList.remove('ok'));
-    client.on('error', () => $('#mqtt-dot').classList.remove('ok'));
+    client.on('error', (err) => {
+      $('#mqtt-dot').classList.remove('ok');
+      stMsg.style.color = '#f87171';
+      stMsg.textContent = '❌ Помилка: ' + (err && err.message ? err.message : 'відхилено сервером');
+    });
 
     client.on('message', (topic, payload) => {
       const sub = topic.slice(pref.length + 1);
