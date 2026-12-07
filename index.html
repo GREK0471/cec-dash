@@ -254,18 +254,18 @@
       const isOn = (raw === 'ON' || raw === '1' || raw === 'true');
 
       if (sub.startsWith('sensor/_') && sub.endsWith('w_/state') && !isNaN(v)) {
-        if (sub.length < 34) {
+        if (sub.length === 37) {
           pvW = v; $('#t-pv-w').textContent = `${Math.round(v)} W`;
           $('#l-pv').setAttribute('class', v > 15 ? 'flow-on' : 'flow-off'); updGrid();
-        } else {
+        }  else if (sub.length === 44) {
           loadW = v; $('#t-load-w').textContent = `${Math.round(v)} W`;
           $('#l-load').setAttribute('class', v > 10 ? 'flow-on' : 'flow-off'); updGrid();
         }
       } else if (sub.startsWith('sensor/_') && sub.endsWith('pv_v_/state') && !isNaN(v)) {
         $('#t-pv-v').textContent = `${Math.round(v)} V`;
       } else if (sub.startsWith('sensor/_') && sub.endsWith('kwh_/state') && !isNaN(v)) {
-        if (sub.length === 39) { pvD = v; updPv(); }
-        else if (sub.length === 36) { pvM = v; updPv(); }
+        if (sub.length === 44) { pvD = v; updPv(); }
+        else if (sub.length === 41) { pvM = v; updPv(); }
       } else if (sub === 'sensor/___________________/state' && !isNaN(v)) {
         $('#s-pv-yr').textContent = `${v.toFixed(2)} kWh`;
       } else if ((sub === 'sensor/energy_in/state' || sub === 'sensor/______________________in_/state') && !isNaN(v)) {
