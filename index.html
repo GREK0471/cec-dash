@@ -337,30 +337,3 @@
 </script>
 </body>
 </html>
-
-  };
-
-  $('#btn-save').onclick = () => {
-    const cfg = { host: $('#c-host').value, user: $('#c-user').value, pass: $('#c-pass').value, pref: $('#c-pref').value };
-    localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
-    connectMqtt(cfg);
-  };
-
-  $('#btn-sbu').onclick = () => pub('switch/sw_sbu/command', 'ON');
-  $('#btn-sub').onclick = () => pub('switch/sw_sub/command', 'ON');
-  $('#btn-uti').onclick = () => pub('switch/sw_uti/command', 'ON');
-  $('#btn-oso').onclick = () => pub('switch/sw_chg_oso/command', 'ON');
-  $('#btn-cso').onclick = () => pub('switch/sw_chg_cso/command', 'ON');
-  $('#btn-snu').onclick = () => pub('switch/sw_chg_snu/command', 'ON');
-  $('#btn-bms').onclick = () => pub('switch/bms_chg_sw/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
-  $('#btn-rst').onclick = () => pub('button/skinuti_lichilnik_akb__reset_energy_/command', 'PRESS');
-  document.querySelectorAll('.amp-btn').forEach(b => {
-    b.onclick = () => pub('number/inv_max_ac_charge/command', b.dataset.val);
-  });
-
-  connectMqtt(saved);
-})();
-</script>
-</body>
-</html>
- 
