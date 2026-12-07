@@ -247,73 +247,97 @@
       stMsg.textContent = '❌ Помилка: ' + (err && err.message ? err.message : 'відхилено сервером');
     });
 
-     const rxLog = new Set();
-    client.on('message', (topic, payload) => {
+        client.on('message', (topic, payload) => {
       const sub = topic.slice(pref.length + 1);
       const raw = payload.toString();
       const v = parseFloat(raw);
       const isOn = (raw === 'ON' || raw === '1' || raw === 'true');
-      rxLog.add(sub);
 
-      if ((sub.includes('inv_pv_power') || sub.includes('potuzhnist')) && !isNaN(v)) {
+      if (sub === 'sensor/pv_power/state' && !isNaN(v)) {
         pvW = v; $('#t-pv-w').textContent = `${Math.round(v)} W`;
         $('#l-pv').setAttribute('class', v > 15 ? 'flow-on' : 'flow-off'); updGrid();
-      } else if ((sub.includes('inv_pv_v') || sub.includes('napruga_pv')) && !isNaN(v)) {
+      } else if (sub === 'sensor/pv_voltage/state' && !isNaN(v)) {
         $('#t-pv-v').textContent = `${Math.round(v)} V`;
-      } else if ((sub.includes('pv_energy_day') || sub.includes('sogodni')) && !isNaN(v)) {
+      } else if (sub === 'sensor/pv_energy_day/state' && !isNaN(v)) {
         pvD = v; updPv();
-      } else if ((sub.includes('pv_energy_month') || sub.includes('misyats') || sub.includes('misyac')) && !isNaN(v)) {
+      } else if (sub === 'sensor/pv_energy_month/state' && !isNaN(v)) {
         pvM = v; updPv();
-      } else if ((sub.includes('pv_energy_year') || sub.includes('potochn')) && !isNaN(v)) {
+      } else if (sub === 'sensor/pv_energy_total/state' && !isNaN(v)) {
         $('#s-pv-yr').textContent = `${v.toFixed(2)} kWh`;
-      } else if ((sub.includes('bms_energy_in') || sub.includes('vkhidna_energ') || sub.includes('vhidna_energ')) && !isNaN(v)) {
+      } else if (sub === 'sensor/energy_in/state' && !isNaN(v)) {
         batIn = v; updBat();
-      } else if ((sub.includes('bms_energy_out') || sub.includes('vikhidna_energ') || sub.includes('vyhidna_energ')) && !isNaN(v)) {
+      } else if (sub === 'sensor/energy_out/state' && !isNaN(v)) {
         batOut = v; updBat();
-      } else if ((sub.includes('inv_grid_v') || sub.includes('merezha__v')) && !isNaN(v)) {
+      } else if (sub === 'sensor/grid_voltage/state' && !isNaN(v)) {
         gridV = v; updGrid();
-      } else if ((sub.includes('inv_grid_hz') || sub.includes('chastota_merezhi')) && !isNaN(v)) {
+      } else if (sub === 'sensor/grid_frequency/state' && !isNaN(v)) {
         gridF = v; updGrid();
-      } else if ((sub.includes('inv_load_power') || sub.includes('navantazhennya__w')) && !isNaN(v)) {
+      } else if (sub === 'sensor/load_power/state' && !isNaN(v)) {
         loadW = v; $('#t-load-w').textContent = `${Math.round(v)} W`;
         $('#l-load').setAttribute('class', v > 10 ? 'flow-on' : 'flow-off'); updGrid();
-      } else if ((sub.includes('inv_load_pct') || sub.includes('navantazhennya___')) && !isNaN(v)) {
+      } else if (sub === 'sensor/load_percent/state' && !isNaN(v)) {
         $('#t-load-pct').textContent = `${Math.round(v)}%`;
-      } else if ((sub.includes('bms_voltage') || sub.includes('total_voltage')) && !isNaN(v)) {
+      } else if (sub === 'sensor/total_voltage/state' && !isNaN(v)) {
         batV = v; updBat();
-      } else if ((sub.includes('bms_current') || sub === 'sensor/current/state') && !isNaN(v)) {
+      } else if (sub === 'sensor/current/state' && !isNaN(v)) {
         batA = v; updBat();
-      } else if ((sub.includes('bms_soc') || sub.includes('state_of_charge')) && !isNaN(v)) {
+      } else if (sub === 'sensor/state_of_charge/state' && !isNaN(v)) {
         batSoc = Math.round(v); updBat();
-      } else if (sub.includes('delta_cell_voltage') && !isNaN(v)) {
+      } else if (sub === 'sensor/delta_cell_voltage/state' && !isNaN(v)) {
         $('#s-delta').textContent = `${v.toFixed(3)} V`;
-      } else if (sub.includes('temperature_1') && !isNaN(v)) {
+      } else if (sub === 'sensor/temperature_1/state' && !isNaN(v)) {
         tempBat = Math.round(v); updTemp();
-      } else if ((sub.includes('inv_temp') || sub.includes('temperatura')) && !isNaN(v)) {
+      } else if (sub === 'sensor/inverter_temp/state' && !isNaN(v)) {
         tempInv = Math.round(v); updTemp();
-      } else if (sub.includes('inv_output_mode') || sub.includes('rezhim_roboti')) {
+      } else if (sub.startsWith('text_sensor/') && sub.endsWith('/state') && (raw.includes('Line') || raw.includes('Battery') || raw.includes('Standby') || raw.includes('Fault'))) {
         invMode = raw; $('#t-mode').textContent = invMode; updGrid();
-      } else if (sub.includes('sbu/state')) {
+      } else if (sub === 'switch/mode_sbu__solar_battery_/state') {
         $('#btn-sbu').classList.toggle('active', isOn);
-      } else if (sub.includes('sub/state')) {
+        if (isOn && !invMode) $('#t-mode').textContent = 'SBU';
+      } else if (sub === 'switch/mode_sub__solar_utility_/state') {
         $('#btn-sub').classList.toggle('active', isOn);
-      } else if (sub.includes('uti/state')) {
+        if (isOn && !invMode) $('#t-mode').textContent = 'SUB';
+      } else if (sub === 'switch/mode_uti__utility_/state') {
         $('#btn-uti').classList.toggle('active', isOn);
-      } else if (sub.includes('oso/state')) {
+        if (isOn && !invMode) $('#t-mode').textContent = 'UTI';
+      } else if (sub === 'switch/charge_only_solar_oso_/state') {
         $('#btn-oso').classList.toggle('active', isOn);
-      } else if (sub.includes('cso/state')) {
+      } else if (sub === 'switch/charge_solar_first_cso_/state') {
         $('#btn-cso').classList.toggle('active', isOn);
-      } else if (sub.includes('snu/state')) {
+      } else if (sub === 'switch/charge__solar___utility_snu_/state') {
         $('#btn-snu').classList.toggle('active', isOn);
-      } else if (sub.includes('charging_switch/state') || sub.includes('bms_chg_sw/state')) {
+      } else if (sub === 'switch/charging_switch/state') {
         $('#btn-bms').classList.toggle('bms-on', isOn);
-      } else if ((sub.includes('inv_max_ac_charge') || sub.includes('strum_zaryadu')) && !isNaN(v)) {
+      } else if (sub === 'number/ac_charge_current__a_/state' && !isNaN(v)) {
         document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', Math.round(v) === parseInt(b.dataset.val, 10)));
       }
-      stMsg.innerHTML = '✅ (' + rxLog.size + '):<br><span style="font-size:9px;color:#94a3b8;word-break:break-all;">' + Array.from(rxLog).filter(t => t > 'sensor/d').join(', ') + '</span>';
-
     });
-    
+  };
+
+  $('#btn-save').onclick = () => {
+    const cfg = { host: $('#c-host').value, user: $('#c-user').value, pass: $('#c-pass').value, pref: $('#c-pref').value };
+    localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
+    connectMqtt(cfg);
+  };
+
+  $('#btn-sbu').onclick = () => pub('switch/mode_sbu__solar_battery_/command', 'ON');
+  $('#btn-sub').onclick = () => pub('switch/mode_sub__solar_utility_/command', 'ON');
+  $('#btn-uti').onclick = () => pub('switch/mode_uti__utility_/command', 'ON');
+  $('#btn-oso').onclick = () => pub('switch/charge_only_solar_oso_/command', 'ON');
+  $('#btn-cso').onclick = () => pub('switch/charge_solar_first_cso_/command', 'ON');
+  $('#btn-snu').onclick = () => pub('switch/charge__solar___utility_snu_/command', 'ON');
+  $('#btn-bms').onclick = () => pub('switch/charging_switch/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
+  $('#btn-rst').onclick = () => pub('button/_____________________reset_energy_/command', 'PRESS');
+  document.querySelectorAll('.amp-btn').forEach(b => {
+    b.onclick = () => pub('number/ac_charge_current__a_/command', b.dataset.val);
+  });
+
+  connectMqtt(saved);
+})();
+</script>
+</body>
+</html>
+
   };
 
   $('#btn-save').onclick = () => {
