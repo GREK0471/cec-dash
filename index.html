@@ -194,13 +194,14 @@
   };
 
   const loadLib = () => new Promise((res, rej) => {
-    if (window.mqtt) return res();
-    const s = document.createElement('script');
-    s.src = 'https://cloudflare.com';
-    s.onload = res;
-    s.onerror = rej;
-    document.head.appendChild(s);
-  });
+  if (window.mqtt) return res();
+  const s = document.createElement('script');
+  s.src = 'https://cloudflare.com';
+  s.onload = res;
+  s.onerror = rej;
+  document.head.appendChild(s);
+});
+
 
   const connectMqtt = async (cfg) => {
     if (!cfg.host || !cfg.user || !cfg.pass) {
