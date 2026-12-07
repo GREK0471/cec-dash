@@ -247,68 +247,72 @@
       stMsg.textContent = '❌ Помилка: ' + (err && err.message ? err.message : 'відхилено сервером');
     });
 
+     const rxLog = new Set();
     client.on('message', (topic, payload) => {
       const sub = topic.slice(pref.length + 1);
       const raw = payload.toString();
       const v = parseFloat(raw);
       const isOn = (raw === 'ON' || raw === '1' || raw === 'true');
+      rxLog.add(sub);
 
-      if (sub === 'sensor/inv_pv_power/state' && !isNaN(v)) {
+      if ((sub.includes('inv_pv_power') || sub.includes('potuzhnist')) && !isNaN(v)) {
         pvW = v; $('#t-pv-w').textContent = `${Math.round(v)} W`;
         $('#l-pv').setAttribute('class', v > 15 ? 'flow-on' : 'flow-off'); updGrid();
-      } else if (sub === 'sensor/inv_pv_v/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_pv_v') || sub.includes('napruga_pv')) && !isNaN(v)) {
         $('#t-pv-v').textContent = `${Math.round(v)} V`;
-      } else if (sub === 'sensor/pv_energy_day/state' && !isNaN(v)) {
+      } else if ((sub.includes('pv_energy_day') || sub.includes('sogodni')) && !isNaN(v)) {
         pvD = v; updPv();
-      } else if (sub === 'sensor/pv_energy_month/state' && !isNaN(v)) {
+      } else if ((sub.includes('pv_energy_month') || sub.includes('misyats') || sub.includes('misyac')) && !isNaN(v)) {
         pvM = v; updPv();
-      } else if (sub === 'sensor/pv_energy_year/state' && !isNaN(v)) {
+      } else if ((sub.includes('pv_energy_year') || sub.includes('potochn')) && !isNaN(v)) {
         $('#s-pv-yr').textContent = `${v.toFixed(2)} kWh`;
-      } else if (sub === 'sensor/bms_energy_in/state' && !isNaN(v)) {
+      } else if ((sub.includes('bms_energy_in') || sub.includes('vkhidna_energ') || sub.includes('vhidna_energ')) && !isNaN(v)) {
         batIn = v; updBat();
-      } else if (sub === 'sensor/bms_energy_out/state' && !isNaN(v)) {
+      } else if ((sub.includes('bms_energy_out') || sub.includes('vikhidna_energ') || sub.includes('vyhidna_energ')) && !isNaN(v)) {
         batOut = v; updBat();
-      } else if (sub === 'sensor/inv_grid_v/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_grid_v') || sub.includes('merezha__v')) && !isNaN(v)) {
         gridV = v; updGrid();
-      } else if (sub === 'sensor/inv_grid_hz/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_grid_hz') || sub.includes('chastota_merezhi')) && !isNaN(v)) {
         gridF = v; updGrid();
-      } else if (sub === 'sensor/inv_load_power/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_load_power') || sub.includes('navantazhennya__w')) && !isNaN(v)) {
         loadW = v; $('#t-load-w').textContent = `${Math.round(v)} W`;
         $('#l-load').setAttribute('class', v > 10 ? 'flow-on' : 'flow-off'); updGrid();
-      } else if (sub === 'sensor/inv_load_pct/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_load_pct') || sub.includes('navantazhennya___')) && !isNaN(v)) {
         $('#t-load-pct').textContent = `${Math.round(v)}%`;
-      } else if (sub === 'sensor/bms_voltage/state' && !isNaN(v)) {
+      } else if ((sub.includes('bms_voltage') || sub.includes('total_voltage')) && !isNaN(v)) {
         batV = v; updBat();
-      } else if (sub === 'sensor/bms_current/state' && !isNaN(v)) {
+      } else if ((sub.includes('bms_current') || sub === 'sensor/current/state') && !isNaN(v)) {
         batA = v; updBat();
-      } else if (sub === 'sensor/bms_soc/state' && !isNaN(v)) {
+      } else if ((sub.includes('bms_soc') || sub.includes('state_of_charge')) && !isNaN(v)) {
         batSoc = Math.round(v); updBat();
-      } else if (sub === 'sensor/delta_cell_voltage/state' && !isNaN(v)) {
+      } else if (sub.includes('delta_cell_voltage') && !isNaN(v)) {
         $('#s-delta').textContent = `${v.toFixed(3)} V`;
-      } else if (sub === 'sensor/temperature_1/state' && !isNaN(v)) {
+      } else if (sub.includes('temperature_1') && !isNaN(v)) {
         tempBat = Math.round(v); updTemp();
-      } else if (sub === 'sensor/inv_temp/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_temp') || sub.includes('temperatura')) && !isNaN(v)) {
         tempInv = Math.round(v); updTemp();
-      } else if (sub === 'text_sensor/inv_output_mode/state') {
+      } else if (sub.includes('inv_output_mode') || sub.includes('rezhim_roboti')) {
         invMode = raw; $('#t-mode').textContent = invMode; updGrid();
-      } else if (sub === 'switch/sw_sbu/state') {
+      } else if (sub.includes('sbu/state')) {
         $('#btn-sbu').classList.toggle('active', isOn);
-      } else if (sub === 'switch/sw_sub/state') {
+      } else if (sub.includes('sub/state')) {
         $('#btn-sub').classList.toggle('active', isOn);
-      } else if (sub === 'switch/sw_uti/state') {
+      } else if (sub.includes('uti/state')) {
         $('#btn-uti').classList.toggle('active', isOn);
-      } else if (sub === 'switch/sw_chg_oso/state') {
+      } else if (sub.includes('oso/state')) {
         $('#btn-oso').classList.toggle('active', isOn);
-      } else if (sub === 'switch/sw_chg_cso/state') {
+      } else if (sub.includes('cso/state')) {
         $('#btn-cso').classList.toggle('active', isOn);
-      } else if (sub === 'switch/sw_chg_snu/state') {
+      } else if (sub.includes('snu/state')) {
         $('#btn-snu').classList.toggle('active', isOn);
-      } else if (sub === 'switch/bms_chg_sw/state') {
+      } else if (sub.includes('charging_switch/state') || sub.includes('bms_chg_sw/state')) {
         $('#btn-bms').classList.toggle('bms-on', isOn);
-      } else if (sub === 'number/inv_max_ac_charge/state' && !isNaN(v)) {
+      } else if ((sub.includes('inv_max_ac_charge') || sub.includes('strum_zaryadu')) && !isNaN(v)) {
         document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', Math.round(v) === parseInt(b.dataset.val, 10)));
       }
+      stMsg.textContent = '✅ Прийнято топіків: ' + rxLog.size;
     });
+    
   };
 
   $('#btn-save').onclick = () => {
