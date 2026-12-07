@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>CEC Anern 6200 + JK BMS (Cloud)</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    body { margin: 0; padding: 8px; background: #020617; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    #solar-dash { background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 14px; margin: 0 auto 12px; max-width: 680px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 1px solid #1e293b; }
+    .sd-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
+    .sd-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    .sd-right { display: flex; align-items: center; gap: 6px; }
+    .sd-mode { background: #1e293b; padding: 3px 9px; border-radius: 16px; font-size: 11px; font-weight: 600; color: #fbbf24; border: 1px solid #334155; }
+    .sd-cfg-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; border-radius: 14px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+    .sd-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: inline-block; }
+    .sd-dot.ok { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .sd-svg { width: 100%; height: auto; max-height: 195px; display: block; }
+    .sd-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+    .sd-card { background: #1e293b; padding: 7px 9px; border-radius: 10px; border: 1px solid #334155; }
+    .sd-card.wide { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; }
+    .sd-card-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+    .sd-card-val { font-size: 12px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .sd-ctrls { margin-top: 8px; padding-top: 8px; border-top: 1px solid #1e293b; }
+    .sd-ctrl-lbl { font-size: 10px; color: #94a3b8; margin: 7px 0 4px; font-weight: 600; text-transform: uppercase; }
+    .sd-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .sd-dual { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    .sd-amps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .sd-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px 2px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; transition: 0.15s; }
+    .sd-btn:active { transform: scale(0.96); }
+    .sd-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 8px rgba(56,189,248,0.45); }
+    .sd-btn.bms-on { background: #15803d; border-color: #4ade80; color: #fff; box-shadow: 0 0 8px rgba(74,222,128,0.35); }
+    .sd-modal { display: none; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #38bdf8; margin-bottom: 8px; }
+    .sd-modal.open { display: block; }
+    .sd-inp { width: 100%; box-sizing: border-box; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 7px; margin: 4px 0 8px; font-size: 12px; }
+    .sd-save { width: 100%; background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 9px; font-weight: 700; cursor: pointer; }
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    .flow-on { stroke-dasharray: 6 6; animation: flow 1s linear infinite; }
+    .flow-rev { stroke-dasharray: 6 6; animation: flow 1s linear infinite reverse; }
+    .flow-off { stroke: #334155; stroke-dasharray: 4 4; }
+  </style>
+</head>
+<body>
+<div id="solar-dash">
+  <div class="sd-hdr">
+    <div class="sd-title"><span class="sd-dot" id="mqtt-dot"></span> CEC Anern 6200</div>
+    <div class="sd-right">
+      <div class="sd-mode" id="t-mode">---</div>
+      <button class="sd-cfg-btn" id="btn-cfg">⚙️</button>
+    </div>
+  </div>
+  <div class="sd-modal" id="cfg-box">
+    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">Налаштування HiveMQ Cloud (зберігаються в телефоні)</div>
+    <input class="sd-inp" id="c-host" placeholder="Broker (напр. xxxxx.s1.eu.hivemq.cloud)">
+    <input class="sd-inp" id="c-user" placeholder="MQTT Логін (mqtt_user)">
+    <input class="sd-inp" id="c-pass" type="password" placeholder="MQTT Пароль (mqtt_pass)">
+    <input class="sd-inp" id="c-pref" placeholder="Топік-префікс (напр. eve230)" value="eve230">
+    <button class="sd-save" id="btn-save">💾 Зберегти та підключити</button>
+  </div>
+  <svg class="sd-svg" viewBox="0 0 400 220">
+    <line id="l-pv" x1="85" y1="55" x2="170" y2="100" stroke="#facc15" stroke-width="3" class="flow-off"/>
+    <line id="l-grid" x1="315" y1="55" x2="230" y2="100" stroke="#38bdf8" stroke-width="3" class="flow-off"/>
+    <line id="l-bat" x1="200" y1="135" x2="200" y2="175" stroke="#4ade80" stroke-width="3" class="flow-off"/>
+    <line id="l-load" x1="230" y1="115" x2="315" y2="165" stroke="#fb923c" stroke-width="3" class="flow-off"/>
+    <rect x="10" y="15" width="85" height="55" rx="10" fill="#1e293b" stroke="#facc15" stroke-width="1.5"/>
+    <text x="52" y="34" fill="#facc15" font-size="11" font-weight="bold" text-anchor="middle">☀️ СОНЦЕ</text>
+    <text id="t-pv-w" x="52" y="51" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">0 W</text>
+    <text id="t-pv-v" x="52" y="63" fill="#94a3b8" font-size="9" text-anchor="middle">0 V</text>
+    <rect x="298" y="15" width="95" height="55" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="345" y="34" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">🔌 МЕРЕЖА</text>
+    <text id="t-grid-w" x="345" y="51" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">0 W</text>
+    <text id="t-grid-vf" x="345" y="63" fill="#94a3b8" font-size="9" text-anchor="middle">0 V | 50.0 Hz</text>
+    <rect x="160" y="88" width="80" height="48" rx="10" fill="#7c3aed" stroke="#c084fc" stroke-width="2"/>
+    <text x="200" y="110" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">ANERN</text>
+    <text x="200" y="125" fill="#f3e8ff" font-size="10" font-weight="bold" text-anchor="middle">6.2 kW</text>
+    <rect id="r-bat" x="135" y="172" width="130" height="44" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.5"/>
+    <text id="t-bat-soc" x="200" y="189" fill="#4ade80" font-size="10.5" font-weight="bold" text-anchor="middle">🔋 АКБ: 0% (0W)</text>
+    <text id="t-bat" x="200" y="206" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">0.00V | 0.0A</text>
+    <rect x="305" y="150" width="85" height="55" rx="10" fill="#1e293b" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="347" y="169" fill="#fb923c" font-size="11" font-weight="bold" text-anchor="middle">🏠 ДІМ</text>
+    <text id="t-load-w" x="347" y="186" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">0 W</text>
+    <text id="t-load-pct" x="347" y="198" fill="#94a3b8" font-size="9" text-anchor="middle">0%</text>
+  </svg>
+  <div class="sd-stats">
+    <div class="sd-card">
+      <div class="sd-card-lbl">☀️ Сонце (День / Міс)</div>
+      <div class="sd-card-val" id="s-pv-dm">0.00 / 0.0 kWh</div>
+    </div>
+    <div class="sd-card">
+      <div class="sd-card-lbl">📅 Поточний рік</div>
+      <div class="sd-card-val" id="s-pv-yr">1798.25 kWh</div>
+    </div>
+    <div class="sd-card">
+      <div class="sd-card-lbl">📊 Розбіг комірок (Δ)</div>
+      <div class="sd-card-val" id="s-delta">0.000 V</div>
+    </div>
+    <div class="sd-card">
+      <div class="sd-card-lbl">🌡️ Темп. Інв / АКБ</div>
+      <div class="sd-card-val" id="s-temp">0° / 0°C</div>
+    </div>
+    <div class="sd-card wide">
+      <div class="sd-card-lbl">🔋 Енергія АКБ (In / Out)</div>
+      <div class="sd-card-val" id="s-bat-io">+0.00 / -0.00 kWh</div>
+    </div>
+  </div>
+  <div class="sd-ctrls">
+    <div class="sd-ctrl-lbl">⚙️ Пріоритет виходу (П.01)</div>
+    <div class="sd-btns">
+      <button class="sd-btn" id="btn-sbu">☀️ SBU</button>
+      <button class="sd-btn" id="btn-sub">⚡ SUB</button>
+      <button class="sd-btn" id="btn-uti">🔌 UTI</button>
+    </div>
+    <div class="sd-ctrl-lbl">🔋 Пріоритет зарядки (П.16)</div>
+    <div class="sd-btns">
+      <button class="sd-btn" id="btn-oso">🌞 OSO</button>
+      <button class="sd-btn" id="btn-cso">⛅ CSO</button>
+      <button class="sd-btn" id="btn-snu">⚡ SNU</button>
+    </div>
+    <div class="sd-dual">
+      <button class="sd-btn" id="btn-bms">🔌 Зарядка BMS</button>
+      <button class="sd-btn" id="btn-rst">🔄 Energy Reset</button>
+    </div>
+    <div class="sd-ctrl-lbl">⚡ Струм зарядки від мережі (П.11)</div>
+    <div class="sd-amps">
+      <button class="sd-btn amp-btn" data-val="2">2A</button>
+      <button class="sd-btn amp-btn" data-val="10">10A</button>
+      <button class="sd-btn amp-btn" data-val="20">20A</button>
+      <button class="sd-btn amp-btn" data-val="30">30A</button>
+      <button class="sd-btn amp-btn" data-val="40">40A</button>
+      <button class="sd-btn amp-btn" data-val="60">60A</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const cfgBox = $('#cfg-box');
+  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('open');
+
+  const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
+  if (saved.host) $('#c-host').value = saved.host;
+  if (saved.user) $('#c-user').value = saved.user;
+  if (saved.pass) $('#c-pass').value = saved.pass;
+  if (saved.pref) $('#c-pref').value = saved.pref;
+
+  let client = null;
+  let pref = saved.pref || 'eve230';
+
+  const pub = (topic, val) => {
+    if (client && client.connected) client.publish(`${pref}/${topic}`, String(val));
+  };
+
+  let pvD = 0, pvM = 0, pvW = 0, loadW = 0, batV = 0, batA = 0, batSoc = 0, tempInv = 0, tempBat = 0, batIn = 0, batOut = 0, gridV = 0, gridF = 50.0, invMode = '';
+
+  const updPv = () => { $('#s-pv-dm').textContent = `${(isNaN(pvD)?0:pvD).toFixed(2)} / ${(isNaN(pvM)?0:pvM).toFixed(1)} kWh`; };
+  const updTemp = () => { $('#s-temp').textContent = `${tempInv}° / ${tempBat}°C`; };
+  const updGrid = () => {
+    const active = gridV > 170 && invMode.includes('Line');
+    $('#l-grid').setAttribute('class', active ? 'flow-on' : 'flow-off');
+    let gW = 0;
+    if (active) {
+      const batChg = batA > 0 ? (batV * batA) : 0;
+      gW = Math.max(0, Math.round(loadW - pvW + batChg));
+    }
+    $('#t-grid-w').textContent = active ? `~${gW} W` : '0 W';
+    $('#t-grid-vf').textContent = `${Math.round(gridV)} V | ${gridF.toFixed(1)} Hz`;
+  };
+  const updBat = () => {
+    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io'), l = $('#l-bat');
+    const inTxt = `+${(isNaN(batIn)?0:batIn).toFixed(2)}`, outTxt = `-${(isNaN(batOut)?0:batOut).toFixed(2)} kWh`;
+    const batW = Math.round(batV * batA);
+    const wTxt = batW > 0 ? `+${batW}W` : `${batW}W`;
+
+    socEl.textContent = `🔋 АКБ: ${batSoc}% (${wTxt})`;
+    valEl.textContent = `${batV.toFixed(2)}V | ${batA > 0 ? '+' : ''}${batA.toFixed(1)}A`;
+
+    if (batA > 0.5) {
+      rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
+      l.setAttribute('stroke', '#38bdf8'); l.setAttribute('class', 'flow-on');
+      ioEl.innerHTML = `<span style="color:#38bdf8">${inTxt}</span> / <span style="color:#94a3b8">${outTxt}</span>`;
+    } else if (batA < -0.5) {
+      rectEl.setAttribute('stroke', '#f87171'); socEl.setAttribute('fill', '#f87171'); valEl.setAttribute('fill', '#f87171');
+      l.setAttribute('stroke', '#f87171'); l.setAttribute('class', 'flow-rev');
+      ioEl.innerHTML = `<span style="color:#94a3b8">${inTxt}</span> / <span style="color:#f87171">${outTxt}</span>`;
+    } else {
+      rectEl.setAttribute('stroke', '#4ade80'); socEl.setAttribute('fill', '#4ade80'); valEl.setAttribute('fill', '#4ade80');
+      l.setAttribute('stroke', '#4ade80'); l.setAttribute('class', 'flow-off');
+      ioEl.innerHTML = `<span style="color:#4ade80">${inTxt} / ${outTxt}</span>`;
+    }
+    updGrid();
+  };
+
+  const connectMqtt = (cfg) => {
+    if (!cfg.host || !cfg.user || !cfg.pass) { cfgBox.classList.add('open'); return; }
+    if (client) { try { client.end(true); } catch (e) {} }
+    pref = (cfg.pref || 'eve230').replace(/\/+$/, '');
+    const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/:\d+.*$/, '').trim();
+
+    client = mqtt.connect(`wss://${hostClean}:8884/mqtt`, {
+      username: cfg.user.trim(),
+      password: cfg.pass,
+      reconnectPeriod: 3000
+    });
+
+    client.on('connect', () => {
+      $('#mqtt-dot').classList.add('ok');
+      cfgBox.classList.remove('open');
+      client.subscribe(`${pref}/#`);
+    });
+    client.on('close', () => $('#mqtt-dot').classList.remove('ok'));
+    client.on('error', () => $('#mqtt-dot').classList.remove('ok'));
+
+    client.on('message', (topic, payload) => {
+      const sub = topic.slice(pref.length + 1);
+      const raw = payload.toString();
+      const v = parseFloat(raw);
+      const isOn = (raw === 'ON' || raw === '1' || raw === 'true');
+
+      if (sub === 'sensor/inv_pv_power/state' && !isNaN(v)) {
+        pvW = v; $('#t-pv-w').textContent = `${Math.round(v)} W`;
+        $('#l-pv').setAttribute('class', v > 15 ? 'flow-on' : 'flow-off'); updGrid();
+      } else if (sub === 'sensor/inv_pv_v/state' && !isNaN(v)) {
+        $('#t-pv-v').textContent = `${Math.round(v)} V`;
+      } else if (sub === 'sensor/pv_energy_day/state' && !isNaN(v)) {
+        pvD = v; updPv();
+      } else if (sub === 'sensor/pv_energy_month/state' && !isNaN(v)) {
+        pvM = v; updPv();
+      } else if (sub === 'sensor/pv_energy_year/state' && !isNaN(v)) {
+        $('#s-pv-yr').textContent = `${v.toFixed(2)} kWh`;
+      } else if (sub === 'sensor/bms_energy_in/state' && !isNaN(v)) {
+        batIn = v; updBat();
+      } else if (sub === 'sensor/bms_energy_out/state' && !isNaN(v)) {
+        batOut = v; updBat();
+      } else if (sub === 'sensor/inv_grid_v/state' && !isNaN(v)) {
+        gridV = v; updGrid();
+      } else if (sub === 'sensor/inv_grid_hz/state' && !isNaN(v)) {
+        gridF = v; updGrid();
+      } else if (sub === 'sensor/inv_load_power/state' && !isNaN(v)) {
+        loadW = v; $('#t-load-w').textContent = `${Math.round(v)} W`;
+        $('#l-load').setAttribute('class', v > 10 ? 'flow-on' : 'flow-off'); updGrid();
+      } else if (sub === 'sensor/inv_load_pct/state' && !isNaN(v)) {
+        $('#t-load-pct').textContent = `${Math.round(v)}%`;
+      } else if (sub === 'sensor/bms_voltage/state' && !isNaN(v)) {
+        batV = v; updBat();
+      } else if (sub === 'sensor/bms_current/state' && !isNaN(v)) {
+        batA = v; updBat();
+      } else if (sub === 'sensor/bms_soc/state' && !isNaN(v)) {
+        batSoc = Math.round(v); updBat();
+      } else if (sub === 'sensor/delta_cell_voltage/state' && !isNaN(v)) {
+        $('#s-delta').textContent = `${v.toFixed(3)} V`;
+      } else if (sub === 'sensor/temperature_1/state' && !isNaN(v)) {
+        tempBat = Math.round(v); updTemp();
+      } else if (sub === 'sensor/inv_temp/state' && !isNaN(v)) {
+        tempInv = Math.round(v); updTemp();
+      } else if (sub === 'text_sensor/inv_output_mode/state') {
+        invMode = raw; $('#t-mode').textContent = invMode; updGrid();
+      } else if (sub === 'switch/sw_sbu/state') {
+        $('#btn-sbu').classList.toggle('active', isOn);
+      } else if (sub === 'switch/sw_sub/state') {
+        $('#btn-sub').classList.toggle('active', isOn);
+      } else if (sub === 'switch/sw_uti/state') {
+        $('#btn-uti').classList.toggle('active', isOn);
+      } else if (sub === 'switch/sw_chg_oso/state') {
+        $('#btn-oso').classList.toggle('active', isOn);
+      } else if (sub === 'switch/sw_chg_cso/state') {
+        $('#btn-cso').classList.toggle('active', isOn);
+      } else if (sub === 'switch/sw_chg_snu/state') {
+        $('#btn-snu').classList.toggle('active', isOn);
+      } else if (sub === 'switch/bms_chg_sw/state') {
+        $('#btn-bms').classList.toggle('bms-on', isOn);
+      } else if (sub === 'number/inv_max_ac_charge/state' && !isNaN(v)) {
+        document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', Math.round(v) === parseInt(b.dataset.val, 10)));
+      }
+    });
+  };
+
+  $('#btn-save').onclick = () => {
+    const cfg = { host: $('#c-host').value, user: $('#c-user').value, pass: $('#c-pass').value, pref: $('#c-pref').value };
+    localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
+    connectMqtt(cfg);
+  };
+
+  $('#btn-sbu').onclick = () => pub('switch/sw_sbu/command', 'ON');
+  $('#btn-sub').onclick = () => pub('switch/sw_sub/command', 'ON');
+  $('#btn-uti').onclick = () => pub('switch/sw_uti/command', 'ON');
+  $('#btn-oso').onclick = () => pub('switch/sw_chg_oso/command', 'ON');
+  $('#btn-cso').onclick = () => pub('switch/sw_chg_cso/command', 'ON');
+  $('#btn-snu').onclick = () => pub('switch/sw_chg_snu/command', 'ON');
+  $('#btn-bms').onclick = () => pub('switch/bms_chg_sw/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
+  $('#btn-rst').onclick = () => pub('button/skinuti_lichilnik_akb__reset_energy_/command', 'PRESS');
+  document.querySelectorAll('.amp-btn').forEach(b => {
+    b.onclick = () => pub('number/inv_max_ac_charge/command', b.dataset.val);
+  });
+
+  connectMqtt(saved);
+})();
+</script>
+</body>
+</html>
