@@ -252,7 +252,7 @@
       const raw = payload.toString();
       const v = parseFloat(raw);
       const isOn = (raw === 'ON' || raw === '1' || raw === 'true');
-
+      if (/_(v|w|c|a|hz|kwh)_\/state$/.test(sub)) { stMsg.innerHTML += '<br>' + sub + ' = ' + raw; }
       if ((sub === 'sensor/__________________w_/state' || sub === 'sensor/inv_pv_power/state') && !isNaN(v)) {
         pvW = v; $('#t-pv-w').textContent = `${Math.round(v)} W`;
         $('#l-pv').setAttribute('class', v > 15 ? 'flow-on' : 'flow-off'); updGrid();
