@@ -305,17 +305,16 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-
-  $('#btn-sbu').onclick = () => pub('web/cmd', 'SBU');
-  $('#btn-sub').onclick = () => pub('web/cmd', 'SUB');
-  $('#btn-uti').onclick = () => pub('web/cmd', 'UTI');
-  $('#btn-oso').onclick = () => pub('web/cmd', 'OSO');
-  $('#btn-cso').onclick = () => pub('web/cmd', 'CSO');
-  $('#btn-snu').onclick = () => pub('web/cmd', 'SNU');
-  $('#btn-bms').onclick = () => pub('web/cmd', $('#btn-bms').classList.contains('bms-on') ? 'BMS_OFF' : 'BMS_ON');
+  $('#btn-sbu').onclick = () => pub('switch/________________________sbu_/command', 'ON');
+  $('#btn-sub').onclick = () => pub('switch/_______________________sub_/command', 'ON');
+  $('#btn-uti').onclick = () => pub('switch/_________________________uti_/command', 'ON');
+  $('#btn-oso').onclick = () => pub('switch/_____________________oso_/command', 'ON');
+  $('#btn-cso').onclick = () => pub('switch/________________________cso_/command', 'ON');
+  $('#btn-snu').onclick = () => pub('switch/_______________________snu_/command', 'ON');
+  $('#btn-bms').onclick = () => pub('switch/charging_switch/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
   $('#btn-rst').onclick = () => pub('web/cmd', 'RST');
   document.querySelectorAll('.amp-btn').forEach(b => {
-    b.onclick = () => pub('web/cmd', 'AMP:' + b.dataset.val);
+    b.onclick = () => pub('number/_________________________a_/command', b.dataset.val);
   });
 
   connectMqtt(saved);
@@ -324,3 +323,4 @@ client.on('message', (topic, payload) => {
 </body>
 </html>
 
+  
