@@ -305,17 +305,40 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-  $('#btn-sbu').onclick = () => pub('switch/_______:__________sbu_/command', 'ON');
-$('#btn-sub').onclick = () => pub('switch/_______:________________sub_/command', 'ON');
-$('#btn-uti').onclick = () => pub('switch/_______:_________________uti_/command', 'ON');
-$('#btn-oso').onclick = () => pub('switch/______:____________oso_/command', 'ON');
-$('#btn-cso').onclick = () => pub('switch/______:_____________cso_/command', 'ON');
-$('#btn-snu').onclick = () => pub('switch/______:________________snu_/command', 'ON');
-$('#btn-bms').onclick = () => pub('switch/charging_switch/command', $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
+  let swTopics = {}, numTopic = '';
+const origOnMsg = client ? null : null;
+setInterval(() => {
+  if (client && !client._autoHooked) {
+    client._autoHooked = true;
+    client.on('message', (t) => {
+      const m = t.slice(pref.length + 1);
+      if (m.startsWith('switch/') && m.endsWith('/state')) {
+        const base = m.slice(0, -6) + '/command';
+        if (m.includes('sbu')) swTopics.sbu = base;
+        else if (m.includes('sub')) swTopics.sub = base;
+        else if (m.includes('uti')) swTopics.uti = base;
+        else if (m.includes('oso')) swTopics.oso = base;
+        else if (m.includes('cso')) swTopics.cso = base;
+        else if (m.includes('snu')) swTopics.snu = base;
+        else if (m.includes('charging')) swTopics.bms = base;
+      } else if (m.startsWith('number/') && m.endsWith('/state')) {
+        numTopic = m.slice(0, -6) + '/command';
+      }
+    });
+  }
+}, 500);
+$('#btn-sbu').onclick = () => swTopics.sbu && pub(swTopics.sbu, 'ON');
+$('#btn-sub').onclick = () => swTopics.sub && pub(swTopics.sub, 'ON');
+$('#btn-uti').onclick = () => swTopics.uti && pub(swTopics.uti, 'ON');
+$('#btn-oso').onclick = () => swTopics.oso && pub(swTopics.oso, 'ON');
+$('#btn-cso').onclick = () => swTopics.cso && pub(swTopics.cso, 'ON');
+$('#btn-snu').onclick = () => swTopics.snu && pub(swTopics.snu, 'ON');
+$('#btn-bms').onclick = () => swTopics.bms && pub(swTopics.bms, $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
 $('#btn-rst').onclick = () => pub('web/cmd', 'RST');
 document.querySelectorAll('.amp-btn').forEach(b => {
-  b.onclick = () => pub('number/_______________________a_/command', b.dataset.val);
+  b.onclick = () => numTopic && pub(numTopic, b.dataset.val);
 });
+  
   
   
 
