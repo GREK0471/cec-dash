@@ -312,10 +312,11 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-    const sendCmd = (cmd) => {
+      const sendCmd = (cmd) => {
     if (client && client.connected) {
-      client.publish('eve230/eve230/web/cmd', String(cmd), { qos: 0, retain: false });
-      
+      client.publish('eve230/web/cmd', String(cmd).trim(), { qos: 0, retain: false });
+      const dot = $('#mqtt-dot');
+      if (dot) { dot.style.background = '#fbbf24'; setTimeout(() => dot.style.background = '', 400); }
     }
   };
 
@@ -325,11 +326,12 @@ client.on('message', (topic, payload) => {
   $('#btn-oso').onclick = () => sendCmd('OSO');
   $('#btn-cso').onclick = () => sendCmd('CSO');
   $('#btn-snu').onclick = () => sendCmd('SNU');
-  $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('bms-on') ? 'CHG_OFF' : 'CHG_ON');
+  $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('on') ? 'CHG_OFF' : 'CHG_ON');
   $('#btn-rst').onclick = () => sendCmd('RST');
   document.querySelectorAll('.amp-btn').forEach(b => {
-    b.onclick = () => sendCmd('AMP_' + b.dataset.val);
+    b.onclick = () => sendCmd('AMP_' + b.textContent.replace(/\D/g, ''));
   });
+  
 
   connectMqtt(saved);
 
