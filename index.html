@@ -251,3 +251,102 @@ client.on('message', (topic, payload) => {
       if (sub !== 'web/state') return;
       const p = payload.toString().split('|');
       if (p.length < 26) return;
+
+      pvW = parseFloat(p[0]) || 0;
+      $('#t-pv-w').textContent = `${Math.round(pvW)} W`;
+      $('#l-pv').setAttribute('class', pvW > 15 ? 'flow-on' : 'flow-off');
+      $('#t-pv-v').textContent = `${Math.round(parseFloat(p[1]) || 0)} V`;
+
+      pvD = parseFloat(p[2]) || 0;
+      pvM = parseFloat(p[3]) || 0;
+      updPv();
+      $('#s-pv-yr').textContent = `${(parseFloat(p[4]) || 0).toFixed(2)} kWh`;
+
+      batIn = parseFloat(p[5]) || 0;
+      batOut = parseFloat(p[6]) || 0;
+
+      gridV = parseFloat(p[7]) || 0;
+      gridF = parseFloat(p[8]) || 50.0;
+
+      loadW = parseFloat(p[9]) || 0;
+      $('#t-load-w').textContent = `${Math.round(loadW)} W`;
+      $('#l-load').setAttribute('class', loadW > 10 ? 'flow-on' : 'flow-off');
+      $('#t-load-pct').textContent = `${Math.round(parseFloat(p[10]) || 0)}%`;
+
+      batV = parseFloat(p[11]) || 0;
+      batA = parseFloat(p[12]) || 0;
+      batSoc = Math.round(parseFloat(p[13]) || 0);
+      $('#s-delta').textContent = `${(parseFloat(p[14]) || 0).toFixed(3)} V`;
+
+      tempInv = Math.round(parseFloat(p[15]) || 0);
+      tempBat = Math.round(parseFloat(p[16]) || 0);
+      updTemp();
+
+      invMode = p[17] || '---';
+      $('#t-mode').textContent = invMode;
+
+      $('#btn-sbu').classList.toggle('active', p[18] === '1');
+      $('#btn-sub').classList.toggle('active', p[19] === '1');
+      $('#btn-uti').classList.toggle('active', p[20] === '1');
+      $('#btn-oso').classList.toggle('active', p[21] === '1');
+      $('#btn-cso').classList.toggle('active', p[22] === '1');
+      $('#btn-snu').classList.toggle('active', p[23] === '1');
+      $('#btn-bms').classList.toggle('bms-on', p[24] === '1');
+
+      const amp = Math.round(parseFloat(p[25]) || 0);
+      document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', amp === parseInt(b.dataset.val, 10)));
+
+      updBat();
+    });
+  };
+
+  $('#btn-save').onclick = () => {
+    const cfg = { host: $('#c-host').value, user: $('#c-user').value, pass: $('#c-pass').value, pref: $('#c-pref').value };
+    localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
+    connectMqtt(cfg);
+  };
+  let swTopics = {}, numTopic = '';
+const origOnMsg = client ? null : null;
+setInterval(() => {
+  if (client && !client._autoHooked) {
+    client._autoHooked = true;
+    client.on('message', (t) => {
+      const m = t.slice(pref.length + 1);
+      if (m.startsWith('switch/') && m.endsWith('/state')) {
+        const base = m.slice(0, -6) + '/command';
+        if (m.includes('sbu')) swTopics.sbu = base;
+        else if (m.includes('sub')) swTopics.sub = base;
+        else if (m.includes('uti')) swTopics.uti = base;
+        else if (m.includes('oso')) swTopics.oso = base;
+        else if (m.includes('cso')) swTopics.cso = base;
+        else if (m.includes('snu')) swTopics.snu = base;
+        else if (m.includes('charging')) swTopics.bms = base;
+      } else if (m.startsWith('number/') && m.endsWith('/state')) {
+        numTopic = m.slice(0, -6) + '/command';
+      }
+    });
+  }
+}, 500);
+$('#btn-sbu').onclick = () => swTopics.sbu && pub(swTopics.sbu, 'ON');
+$('#btn-sub').onclick = () => swTopics.sub && pub(swTopics.sub, 'ON');
+$('#btn-uti').onclick = () => swTopics.uti && pub(swTopics.uti, 'ON');
+$('#btn-oso').onclick = () => swTopics.oso && pub(swTopics.oso, 'ON');
+$('#btn-cso').onclick = () => swTopics.cso && pub(swTopics.cso, 'ON');
+$('#btn-snu').onclick = () => swTopics.snu && pub(swTopics.snu, 'ON');
+$('#btn-bms').onclick = () => swTopics.bms && pub(swTopics.bms, $('#btn-bms').classList.contains('bms-on') ? 'OFF' : 'ON');
+$('#btn-rst').onclick = () => pub('web/cmd', 'RST');
+document.querySelectorAll('.amp-btn').forEach(b => {
+  b.onclick = () => numTopic && pub(numTopic, b.dataset.val);
+});
+  
+  
+  
+
+
+  connectMqtt(saved);
+})();
+</script>
+</body>
+</html>
+
+  
