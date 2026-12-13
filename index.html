@@ -134,3 +134,120 @@
   </div>
 </div>
 <script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const cfgBox = $('#cfg-box');
+  const stMsg = $('#st-msg');
+  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('hide');
+
+  const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
+  if (saved.host) $('#c-host').value = saved.host;
+  if (saved.user) $('#c-user').value = saved.user;
+  if (saved.pass) $('#c-pass').value = saved.pass;
+  if (saved.pref) $('#c-pref').value = saved.pref;
+
+  let client = null;
+  let pref = saved.pref || 'eve230';
+
+  const pub = (topic, val) => {
+    if (client && client.connected) client.publish(`${pref}/${topic}`, String(val));
+  };
+
+  let pvD = 0, pvM = 0, pvW = 0, loadW = 0, batV = 0, batA = 0, batSoc = 0, tempInv = 0, tempBat = 0, batIn = 0, batOut = 0, gridV = 0, gridF = 50.0, invMode = '';
+
+  const updPv = () => { $('#s-pv-dm').textContent = `${(isNaN(pvD)?0:pvD).toFixed(2)} / ${(isNaN(pvM)?0:pvM).toFixed(1)} kWh`; };
+  const updTemp = () => { $('#s-temp').textContent = `${tempInv}° / ${tempBat}°C`; };
+  const updGrid = () => {
+    const active = gridV > 170 && invMode.includes('Line');
+    $('#l-grid').setAttribute('class', active ? 'flow-on' : 'flow-off');
+    let gW = 0;
+    if (active) {
+      const batChg = batA > 0 ? (batV * batA) : 0;
+      gW = Math.max(0, Math.round(loadW - pvW + batChg));
+    }
+    $('#t-grid-w').textContent = active ? `~${gW} W` : '0 W';
+    $('#t-grid-vf').textContent = `${Math.round(gridV)} V | ${gridF.toFixed(1)} Hz`;
+  };
+  const updBat = () => {
+    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io'), l = $('#l-bat');
+    const inTxt = `+${(isNaN(batIn)?0:batIn).toFixed(2)}`, outTxt = `-${(isNaN(batOut)?0:batOut).toFixed(2)} kWh`;
+    const batW = Math.round(batV * batA);
+    const wTxt = batW > 0 ? `+${batW}W` : `${batW}W`;
+
+    socEl.textContent = `🔋 АКБ: ${batSoc}% (${wTxt})`;
+    valEl.textContent = `${batV.toFixed(2)}V | ${batA > 0 ? '+' : ''}${batA.toFixed(1)}A`;
+
+    if (batA > 0.5) {
+      rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
+      l.setAttribute('stroke', '#38bdf8'); l.setAttribute('class', 'flow-on');
+      ioEl.innerHTML = `<span style="color:#38bdf8">${inTxt}</span> / <span style="color:#94a3b8">${outTxt}</span>`;
+    } else if (batA < -0.5) {
+      rectEl.setAttribute('stroke', '#f87171'); socEl.setAttribute('fill', '#f87171'); valEl.setAttribute('fill', '#f87171');
+      l.setAttribute('stroke', '#f87171'); l.setAttribute('class', 'flow-rev');
+      ioEl.innerHTML = `<span style="color:#94a3b8">${inTxt}</span> / <span style="color:#f87171">${outTxt}</span>`;
+    } else {
+      rectEl.setAttribute('stroke', '#4ade80'); socEl.setAttribute('fill', '#4ade80'); valEl.setAttribute('fill', '#4ade80');
+      l.setAttribute('stroke', '#4ade80'); l.setAttribute('class', 'flow-off');
+      ioEl.innerHTML = `<span style="color:#4ade80">${inTxt} / ${outTxt}</span>`;
+    }
+    updGrid();
+  };
+
+  const loadLib = () => new Promise((res, rej) => {
+    if (window.mqtt) return res();
+    const s = document.createElement('script');
+    s.src = ['ht', 'tps:', '//', 'unpkg', '.com/', 'mqtt@5.10.1', '/dist/', 'mqtt.min.js'].join('');
+    s.onload = res;
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+
+  const connectMqtt = async (cfg) => {
+    if (!cfg.host || !cfg.user || !cfg.pass) {
+      cfgBox.classList.remove('hide');
+      stMsg.style.color = '#fbbf24';
+      stMsg.textContent = 'Заповніть Broker, Логін та Пароль';
+      return;
+    }
+    stMsg.style.color = '#fbbf24';
+    stMsg.textContent = '⏳ Завантаження модуля MQTT...';
+    try {
+      await loadLib();
+    } catch (e) {
+      stMsg.style.color = '#f87171';
+      stMsg.textContent = '❌ Не вдалося завантажити MQTT.js';
+      return;
+    }
+    if (client) { try { client.end(true); } catch (e) {} }
+    pref = (cfg.pref || 'eve230').replace(/\/+$/, '').trim();
+    const hostClean = cfg.host.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '').replace(/:\d+.*$/, '').trim();
+    stMsg.textContent = `⏳ Підключення до ${hostClean}:8084...`;
+
+    client = window.mqtt.connect(`wss://${hostClean}:8084/mqtt`, {
+      username: cfg.user.trim(),
+      password: cfg.pass.trim(),
+      clientId: 'cec_web_' + Math.random().toString(16).slice(2, 8),
+      clean: true,
+      connectTimeout: 8000,
+      reconnectPeriod: 5000
+    });
+
+    client.on('connect', () => {
+      stMsg.style.color = '#4ade80';
+      stMsg.textContent = '✅ Підключено!';
+      $('#mqtt-dot').classList.add('ok');
+      setTimeout(() => cfgBox.classList.add('hide'), 600);
+      client.subscribe(`${pref}/#`);
+    });
+    client.on('close', () => $('#mqtt-dot').classList.remove('ok'));
+    client.on('error', (err) => {
+      $('#mqtt-dot').classList.remove('ok');
+      stMsg.style.color = '#f87171';
+      stMsg.textContent = '❌ Помилка: ' + (err && err.message ? err.message : 'відхилено сервером');
+    });
+
+client.on('message', (topic, payload) => {
+      const sub = topic.slice(pref.length + 1);
+      if (sub !== 'web/state') return;
+      const p = payload.toString().split('|');
+      if (p.length < 26) return;
