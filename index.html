@@ -314,7 +314,7 @@ client.on('message', (topic, payload) => {
   };
     const sendCmd = (cmd) => {
     if (client && client.connected) {
-      client.publish('eve230/web/cmd', String(cmd), { qos: 0, retain: false });
+      client.publish('eve230/eve230/web/cmd', String(cmd), { qos: 0, retain: false });
       
     }
   };
