@@ -312,7 +312,7 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-        const sendCmd = (cmd) => {
+    const sendCmd = (cmd) => {
     const modeEl = $('#t-mode');
     if (!client || !client.connected) {
       if (modeEl) modeEl.textContent = '❌ MQTT OFF';
@@ -320,7 +320,7 @@ client.on('message', (topic, payload) => {
     }
     const fullTopic = `${pref}/web/cmd`;
     if (modeEl) modeEl.textContent = `📤 ${fullTopic} : ${cmd}`;
-    client.publish(fullTopic, String(cmd).trim(), { qos: 0, retain: false }, (err) => {
+    client.publish(fullTopic, String(cmd).trim(), { qos: 1, retain: false }, (err) => {
       if (err && modeEl) modeEl.textContent = '❌ ERR: ' + err.message;
     });
   };
@@ -331,15 +331,13 @@ client.on('message', (topic, payload) => {
   $('#btn-oso').onclick = () => sendCmd('OSO');
   $('#btn-cso').onclick = () => sendCmd('CSO');
   $('#btn-snu').onclick = () => sendCmd('SNU');
-  $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('on') ? 'CHG_OFF' : 'CHG_ON');
+  $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('bms-on') ? 'CHG_OFF' : 'CHG_ON');
   $('#btn-rst').onclick = () => sendCmd('RST');
   document.querySelectorAll('.amp-btn').forEach(b => {
     b.onclick = () => sendCmd('AMP_' + b.textContent.replace(/\D/g, ''));
   });
-  
 
   connectMqtt(saved);
-
 })();
 </script>
 </body>
