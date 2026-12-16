@@ -297,6 +297,7 @@ client.on('message', (topic, payload) => {
 
       invMode = p[17] || '---';
       $('#t-mode').textContent = invMode;
+
       $('#btn-sbu').classList.toggle('active', p[18] === '1');
       $('#btn-sub').classList.toggle('active', p[19] === '1');
       $('#btn-uti').classList.toggle('active', p[20] === '1');
@@ -306,7 +307,8 @@ client.on('message', (topic, payload) => {
       $('#btn-bms').classList.toggle('bms-on', p[24] === '1');
 
       const amp = Math.round(parseFloat(p[25]) || 0);
-      document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', amp === parseInt(b.dataset.val, 10))); 
+      document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', amp === parseInt(b.dataset.val, 10)));
+
       updBat();
     });
   };
@@ -328,7 +330,6 @@ client.on('message', (topic, payload) => {
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
-                
       } else {
         if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
       }
@@ -356,4 +357,4 @@ client.on('message', (topic, payload) => {
 </body>
 </html>
 
-  о
+  
