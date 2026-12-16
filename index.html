@@ -322,13 +322,13 @@ client.on('message', (topic, payload) => {
       try {
         await fetch(url, {
           method: 'POST',
-          mode: 'no-cors',
           body: String(cmd).trim()
         });
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
       } catch (e) {
         if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
-      }
+     }
+      
       
   };
   
