@@ -314,8 +314,7 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-    const NTFY_TOPIC = 'cec_anern6200_k8m4p9';
-  
+    const NTFY_TOPIC = 'cec_anern6200_k8m4p9_GREK71';  
     const sendCmd = async (cmd) => {
       const modeEl = $('#t-mode');
       if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
