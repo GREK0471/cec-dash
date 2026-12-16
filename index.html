@@ -312,19 +312,28 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-    const sendCmd = (cmd) => {
-    const modeEl = $('#t-mode');
-    if (!client || !client.connected) {
-      if (modeEl) modeEl.textContent = '❌ MQTT OFF';
-      return;
+    const NTFY_TOPIC = 'cec_anern6200_k8m4p9';
+  
+    const sendCmd = async (cmd) => {
+      const modeEl = $('#t-mode');
+      if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
+      const url = ['ht', 'tps://', 'ntfy.sh/', NTFY_TOPIC].join('');
+      try {
+        const res = await fetch(url, {
+        method: 'POST',
+        body: String(cmd).trim()
+      });
+      if (res.ok) {
+        if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
+      } else {
+        if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
+      }
+    } catch (e) {
+      if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
     }
-    const fullTopic = `${pref}/web/cmd`;
-    if (modeEl) modeEl.textContent = `📤 ${fullTopic} : ${cmd}`;
-    client.publish(fullTopic, String(cmd).trim(), { qos: 1, retain: false }, (err) => {
-      if (err && modeEl) modeEl.textContent = '❌ ERR: ' + err.message;
-    });
   };
-
+  
+  
   $('#btn-sbu').onclick = () => sendCmd('SBU');
   $('#btn-sub').onclick = () => sendCmd('SUB');
   $('#btn-uti').onclick = () => sendCmd('UTI');
