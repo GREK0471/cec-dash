@@ -238,9 +238,13 @@
       connectTimeout: 8000,
       reconnectPeriod: 1000
     });
-      document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && client && !client.connected) client.reconnect();
-    });    
+          document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && client) {
+        const curCfg = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
+        client.end(true, () => connectMqtt(curCfg));
+      }
+    });
+    
     client.on('connect', () => {
       stMsg.style.color = '#4ade80';
       stMsg.textContent = '✅ Підключено!';
