@@ -320,15 +320,14 @@ client.on('message', (topic, payload) => {
       if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
       const url = ['ht', 'tps://', 'ntfy.sh/', NTFY_TOPIC].join('');
       try {
-        await fetch(url, {
-          method: 'POST',
-          body: String(cmd).trim()
+        await fetch(`${url}/publish?message=${encodeURIComponent(String(cmd).trim())}`, {
+          method: 'GET',
+          mode: 'no-cors'
         });
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
       } catch (e) {
         if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
-     }
-      
+      }   
       
   };
   
