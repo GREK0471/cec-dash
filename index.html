@@ -314,16 +314,25 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-  const sendCmd = (cmd) => {
+  const KV_ID = 'BqLW5tbXtze3BjynR9JMbi';
+  const sendCmd = async (cmd) => {
     const modeEl = $('#t-mode');
-    if (client && client.connected) {
-      if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
-      pub('web/cmd', String(cmd).trim());
-      setTimeout(() => { if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`; }, 300);
-    } else {
+    if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
+    try {
+      const res = await fetch(`https://kvdb.io{KV_ID}/cmd`, {
+        method: 'POST',
+        body: String(cmd).trim()
+      });
+      if (res.ok) {
+        if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
+      } else {
+        if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
+      }
+    } catch (e) {
       if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
     }
   };
+
       
   $('#btn-sbu').onclick = () => sendCmd('SBU');
   $('#btn-sub').onclick = () => sendCmd('SUB');
