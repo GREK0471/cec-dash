@@ -236,9 +236,11 @@
       clientId: 'cec_web_' + Math.random().toString(16).slice(2, 8),
       clean: true,
       connectTimeout: 8000,
-      reconnectPeriod: 5000
+      reconnectPeriod: 1000
     });
-
+      document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && client && !client.connected) client.reconnect();
+    });    
     client.on('connect', () => {
       stMsg.style.color = '#4ade80';
       stMsg.textContent = '✅ Підключено!';
