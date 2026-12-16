@@ -319,7 +319,7 @@ client.on('message', (topic, payload) => {
     const modeEl = $('#t-mode');
     if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
     try {
-      const res = await fetch(`https://kvdb.io{KV_ID}/cmd`, {
+      const res = await fetch(['https:/', 'kvdb.io', KV_ID, 'cmd'].join('/'), {             
         method: 'POST',
         body: String(cmd).trim()
       });
