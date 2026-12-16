@@ -320,18 +320,16 @@ client.on('message', (topic, payload) => {
       if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
       const url = ['ht', 'tps://', 'ntfy.sh/', NTFY_TOPIC].join('');
       try {
-        const res = await fetch(url, {
-        method: 'POST',
-        body: String(cmd).trim()
-      });
-      if (res.ok) {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: String(cmd).trim()
+        });
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
-      } else {
-        if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
+      } catch (e) {
+        if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
       }
-    } catch (e) {
-      if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
-    }
+      
   };
   
   
