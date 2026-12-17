@@ -238,13 +238,9 @@
       connectTimeout: 8000,
       reconnectPeriod: 1000
     });
-          document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && client) {
-        const curCfg = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
-        client.end(true, () => connectMqtt(curCfg));
-      }
-    });
-    
+      document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && client && !client.connected) client.reconnect();
+    });    
     client.on('connect', () => {
       stMsg.style.color = '#4ade80';
       stMsg.textContent = '✅ Підключено!';
@@ -297,7 +293,7 @@ client.on('message', (topic, payload) => {
 
       invMode = p[17] || '---';
       $('#t-mode').textContent = invMode;
-      if (Date.now() > lockUntil) {
+
       $('#btn-sbu').classList.toggle('active', p[18] === '1');
       $('#btn-sub').classList.toggle('active', p[19] === '1');
       $('#btn-uti').classList.toggle('active', p[20] === '1');
@@ -308,7 +304,7 @@ client.on('message', (topic, payload) => {
 
       const amp = Math.round(parseFloat(p[25]) || 0);
       document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', amp === parseInt(b.dataset.val, 10)));
-      }
+
       updBat();
     });
   };
@@ -319,7 +315,6 @@ client.on('message', (topic, payload) => {
     connectMqtt(cfg);
   };
     const NTFY_TOPIC = 'cec_anern6200_k8m4p9_GREK71';  
-    let lockUntil = 0;
     const sendCmd = async (cmd) => {
       const modeEl = $('#t-mode');
       if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
@@ -331,13 +326,6 @@ client.on('message', (topic, payload) => {
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
-          lockUntil = Date.now() + 25000;
-          const c = String(cmd).trim();
-          if (['SBU','SUB','UTI'].includes(c)) ['sbu','sub','uti'].forEach(m => $('#btn-'+m).classList.toggle('active', m.toUpperCase()===c));
-          if (['OSO','CSO','SNU'].includes(c)) ['oso','cso','snu'].forEach(m => $('#btn-'+m).classList.toggle('active', m.toUpperCase()===c));
-          if (c === 'CHG_ON' || c === 'CHG_OFF') $('#btn-bms').classList.toggle('bms-on', c === 'CHG_ON');
-          if (c.startsWith('AMP_')) document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', b.textContent.replace(/\D/g,'') === c.slice(4)));
-        
       } else {
         if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
       }
