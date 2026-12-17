@@ -238,9 +238,13 @@
       connectTimeout: 8000,
       reconnectPeriod: 1000
     });
-      document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && client && !client.connected) client.reconnect();
-    });    
+          document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && client) {
+        const curCfg = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
+        client.end(true, () => connectMqtt(curCfg));
+      }
+    });
+    
     client.on('connect', () => {
       stMsg.style.color = '#4ade80';
       stMsg.textContent = '✅ Підключено!';
@@ -293,19 +297,9 @@ client.on('message', (topic, payload) => {
 
       invMode = p[17] || '---';
       $('#t-mode').textContent = invMode;
-
-      $('#btn-sbu').classList.toggle('active', p[18] === '1');
-      $('#btn-sub').classList.toggle('active', p[19] === '1');
-      $('#btn-uti').classList.toggle('active', p[20] === '1');
-      $('#btn-oso').classList.toggle('active', p[21] === '1');
-      $('#btn-cso').classList.toggle('active', p[22] === '1');
-      $('#btn-snu').classList.toggle('active', p[23] === '1');
-      $('#btn-bms').classList.toggle('bms-on', p[24] === '1');
-
-      const amp = Math.round(parseFloat(p[25]) || 0);
-      document.querySelectorAll('.amp-btn').forEach(b => b.classList.toggle('active', amp === parseInt(b.dataset.val, 10)));
-
-      updBat();
+      if (Date.now() > lockUntil) {
+    
+        updBat();
     });
   };
 
@@ -314,17 +308,19 @@ client.on('message', (topic, payload) => {
     localStorage.setItem('cec_mqtt_cfg', JSON.stringify(cfg));
     connectMqtt(cfg);
   };
-  const KV_ID = 'BqLW5tbXtze3BjynR9JMbi';
-  const sendCmd = async (cmd) => {
-    const modeEl = $('#t-mode');
-    if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
-    try {
-      const res = await fetch(['https:/', 'kvdb.io', KV_ID, 'cmd'].join('/'), {             
+    const NTFY_TOPIC = 'cec_anern6200_k8m4p9_GREK71';  
+    const sendCmd = async (cmd) => {
+      const modeEl = $('#t-mode');
+      if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
+      const url = ['ht', 'tps://', 'ntfy.sh/', NTFY_TOPIC].join('');
+      try {
+        const res = await fetch(url, {
         method: 'POST',
         body: String(cmd).trim()
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
+          
       } else {
         if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
       }
@@ -332,8 +328,8 @@ client.on('message', (topic, payload) => {
       if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
     }
   };
-
-      
+  
+  
   $('#btn-sbu').onclick = () => sendCmd('SBU');
   $('#btn-sub').onclick = () => sendCmd('SUB');
   $('#btn-uti').onclick = () => sendCmd('UTI');
