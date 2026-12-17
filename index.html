@@ -325,6 +325,13 @@ client.on('message', (topic, payload) => {
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
+         [12000, 20000].forEach(ms => setTimeout(() => {
+          if (client) {
+            const curCfg = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
+            client.end(true, () => connectMqtt(curCfg));
+          }
+        }, ms));
+        
       } else {
         if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
       }
