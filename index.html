@@ -62,10 +62,18 @@
     <div id="st-msg">Введіть дані та натисніть Зберегти</div>
   </div>
     <svg class="sd-svg" viewBox="0 0 400 225">
+     <defs>
+      <linearGradient id="bat-mix" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="50%" stop-color="#facc15"/>
+        <stop offset="50%" stop-color="#38bdf8"/>
+      </linearGradient>
+    </defs>
     <line id="l-pv" x1="85" y1="68" x2="164" y2="108" stroke="#facc15" stroke-width="3" class="flow-off"/>
     <line id="l-grid" x1="315" y1="68" x2="236" y2="108" stroke="#38bdf8" stroke-width="3" class="flow-off"/>
-    <line id="l-bat" x1="164" y1="130" x2="105" y2="164" stroke="#4ade80" stroke-width="3" class="flow-off"/>
-    <line id="l-load" x1="236" y1="130" x2="295" y2="164" stroke="#fb923c" stroke-width="3" class="flow-off"/>
+    <line id="l-bat" x1="162" y1="128" x2="103" y2="162" stroke="#4ade80" stroke-width="2.5" class="flow-off"/>
+    <line id="l-bat2" x1="166" y1="133" x2="107" y2="167" stroke="#facc15" stroke-width="2.5" class="flow-off"/>
+    <line id="l-load" x1="238" y1="128" x2="297" y2="162" stroke="#fb923c" stroke-width="2.5" class="flow-off"/>
+    <line id="l-load2" x1="234" y1="133" x2="293" y2="167" stroke="#38bdf8" stroke-width="2.5" class="flow-off"/>
 
     <rect x="8" y="8" width="132" height="60" rx="10" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
     <text x="74" y="25" text-anchor="middle" fill="#fde047" font-size="11.5" font-weight="800">☀️ Сонце</text>
@@ -175,28 +183,73 @@
     $('#t-grid-w').textContent = active ? `~${gW} W` : '0 W';
     $('#t-grid-vf').textContent = `${Math.round(gridV)} V | ${gridF.toFixed(1)} Hz`;
   };
-  const updBat = () => {
-    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io'), l = $('#l-bat');
+    const updBat = () => {
+    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io');
+    const lBat = $('#l-bat'), lBat2 = $('#l-bat2'), lLoad = $('#l-load'), lLoad2 = $('#l-load2');
     const inTxt = `+${(isNaN(batIn)?0:batIn).toFixed(2)}`, outTxt = `-${(isNaN(batOut)?0:batOut).toFixed(2)} kWh`;
     const batW = Math.round(batV * batA);
     const wTxt = batW > 0 ? `+${batW}W` : `${batW}W`;
+    const hasPv = pvW > 15;
+    const hasGrid = gridV > 160;
+    const isSbu = $('#btn-sbu')?.classList.contains('active');
+    const isOso = $('#btn-oso')?.classList.contains('active');
 
     socEl.textContent = `🔋 АКБ: ${batSoc}% (${wTxt})`;
     valEl.textContent = `${batV.toFixed(2)}V | ${batA > 0 ? '+' : ''}${batA.toFixed(1)}A`;
 
+    lBat2.setAttribute('class', 'flow-off');
     if (batA > 0.5) {
-      rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
-      l.setAttribute('stroke', '#38bdf8'); l.setAttribute('class', 'flow-on');
+      const pvSurplus = Math.max(0, pvW - loadW);
+      const fromPv = hasPv && (isOso || pvSurplus > 30 || !hasGrid);
+      const fromGrid = hasGrid && !isOso && (batW > pvSurplus + 40 || !hasPv);
+
+      if (fromPv && fromGrid) {
+        rectEl.setAttribute('stroke', 'url(#bat-mix)'); socEl.setAttribute('fill', '#facc15'); valEl.setAttribute('fill', '#38bdf8');
+        lBat.setAttribute('stroke', '#38bdf8'); lBat.setAttribute('class', 'flow-on');
+        lBat2.setAttribute('stroke', '#facc15'); lBat2.setAttribute('class', 'flow-on');
+      } else if (fromPv) {
+        rectEl.setAttribute('stroke', '#facc15'); socEl.setAttribute('fill', '#facc15'); valEl.setAttribute('fill', '#facc15');
+        lBat.setAttribute('stroke', '#facc15'); lBat.setAttribute('class', 'flow-on');
+      } else {
+        rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
+        lBat.setAttribute('stroke', '#38bdf8'); lBat.setAttribute('class', 'flow-on');
+      }
       ioEl.innerHTML = `<span style="color:#38bdf8">${inTxt}</span> / <span style="color:#94a3b8">${outTxt}</span>`;
     } else if (batA < -0.5) {
       rectEl.setAttribute('stroke', '#f87171'); socEl.setAttribute('fill', '#f87171'); valEl.setAttribute('fill', '#f87171');
-      l.setAttribute('stroke', '#f87171'); l.setAttribute('class', 'flow-rev');
+      lBat.setAttribute('stroke', '#f87171'); lBat.setAttribute('class', 'flow-rev');
       ioEl.innerHTML = `<span style="color:#94a3b8">${inTxt}</span> / <span style="color:#f87171">${outTxt}</span>`;
     } else {
       rectEl.setAttribute('stroke', '#4ade80'); socEl.setAttribute('fill', '#4ade80'); valEl.setAttribute('fill', '#4ade80');
-      l.setAttribute('stroke', '#4ade80'); l.setAttribute('class', 'flow-off');
+      lBat.setAttribute('stroke', '#4ade80'); lBat.setAttribute('class', 'flow-off');
       ioEl.innerHTML = `<span style="color:#4ade80">${inTxt} / ${outTxt}</span>`;
     }
+
+    lLoad2.setAttribute('class', 'flow-off');
+    if (loadW > 10) {
+      const pvCoversAll = hasPv && pvW >= loadW * 0.95;
+      const pvPartial = hasPv && pvW < loadW * 0.95;
+      const fromBat = batA < -0.5 || !hasGrid;
+
+      if (pvCoversAll) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+      } else if (pvPartial && fromBat) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+        lLoad2.setAttribute('stroke', '#f87171'); lLoad2.setAttribute('class', 'flow-on');
+      } else if (pvPartial && hasGrid && !isSbu) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+        lLoad2.setAttribute('stroke', '#38bdf8'); lLoad2.setAttribute('class', 'flow-on');
+      } else if (fromBat) {
+        lLoad.setAttribute('stroke', '#f87171'); lLoad.setAttribute('class', 'flow-on');
+      } else if (hasGrid) {
+        lLoad.setAttribute('stroke', '#38bdf8'); lLoad.setAttribute('class', 'flow-on');
+      } else {
+        lLoad.setAttribute('stroke', '#fb923c'); lLoad.setAttribute('class', 'flow-on');
+      }
+    } else {
+      lLoad.setAttribute('class', 'flow-off');
+    }
+
     updGrid();
   };
 
