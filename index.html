@@ -226,13 +226,13 @@
     }
 
        lLoad2.setAttribute('class', 'flow-off');
-    if (loadW > 10) {
-      const isUti = $('#btn-uti')?.classList.contains('active');
-      const pvForLoad = pvW > 25 && !isUti;
-      const pvCoversAll = pvForLoad && pvW >= loadW * 0.95;
-      const pvPartial = pvForLoad && pvW < loadW * 0.95;
-      const fromBat = !hasGrid || (isSbu && batA < -0.5) || (!isSbu && !isUti && batA < -1.5);
-
+      if (loadW > 10) {
+      const pvLeftForLoad = Math.max(0, pvW - Math.max(0, batW));
+      const pvForLoad = pvLeftForLoad > 25;
+      const pvCoversAll = pvForLoad && pvLeftForLoad >= loadW * 0.95;
+      const pvPartial = pvForLoad && pvLeftForLoad < loadW * 0.95;
+      const fromBat = !hasGrid || (isSbu && batA < -0.5) || (!isSbu && batA < -1.5);
+      
       if (pvCoversAll) {
         lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
       } else if (pvPartial && fromBat) {
