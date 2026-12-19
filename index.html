@@ -226,7 +226,7 @@
     }
 
        lLoad2.setAttribute('class', 'flow-off');
-      if (loadW > 10) {
+      if (loadW > -1) {
       const pvLeftForLoad = Math.max(0, pvW - Math.max(0, batW));
       const pvForLoad = pvLeftForLoad > 25;
       const pvCoversAll = pvForLoad && pvLeftForLoad >= loadW * 0.95;
