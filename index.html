@@ -152,8 +152,7 @@
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
   const stMsg = $('#st-msg');
-  $('#btn-cfg').onclick = () => cfgBox.classList.toggle('hide');
-
+  
   const saved = JSON.parse(localStorage.getItem('cec_mqtt_cfg') || '{}');
   if (saved.host) $('#c-host').value = saved.host;
   if (saved.user) $('#c-user').value = saved.user;
