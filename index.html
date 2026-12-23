@@ -310,7 +310,7 @@
 
   const pollWorker = async () => {
     try {
-      const res = await fetch(WORKER_URL + '&type=state');
+      const res = await fetch(WORKER_URL + '&type=state&t=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
         const txt = await res.text();
         if (txt && txt.includes('|')) {
