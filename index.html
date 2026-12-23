@@ -330,18 +330,40 @@
     pollWorker();
   };
 
-  const sendCmd = async (cmd) => {
+    const isDone = (cmd) => {
+    if (cmd === 'SBU') return $('#btn-sbu').classList.contains('active');
+    if (cmd === 'SUB') return $('#btn-sub').classList.contains('active');
+    if (cmd === 'UTI') return $('#btn-uti').classList.contains('active');
+    if (cmd === 'OSO') return $('#btn-oso').classList.contains('active');
+    if (cmd === 'CSO') return $('#btn-cso').classList.contains('active');
+    if (cmd === 'SNU') return $('#btn-snu').classList.contains('active');
+    if (cmd === 'CHG_ON') return $('#btn-bms').classList.contains('bms-on');
+    if (cmd === 'CHG_OFF') return !$('#btn-bms').classList.contains('bms-on');
+    if (cmd.startsWith('AMP_')) {
+      const v = cmd.slice(4);
+      return [...document.querySelectorAll('.amp-btn')].some(b => b.classList.contains('active') && b.textContent.replace(/\D/g, '') === v);
+    }
+    return true;
+  };
+
+  const sendCmd = async (cmd, retry = true) => {
     const modeEl = $('#t-mode');
-    if (modeEl) modeEl.textContent = `⏳ Надсилаю: ${cmd}...`;
+    if (modeEl) modeEl.textContent = `⏳ ${cmd}...`;
     try {
-      const res = await fetch(WORKER_URL, {
+      const res = await fetch(WORKER_URL + '&t=' + Date.now(), {
         method: 'POST',
+        cache: 'no-store',
         body: String(cmd).trim()
       });
       if (res.ok) {
-        if (modeEl) modeEl.textContent = `✅ Відправлено: ${cmd}`;
-        setTimeout(pollWorker, 4000);
-        setTimeout(pollWorker, 9000);
+        if (modeEl) modeEl.textContent = `✅ ${cmd}`;
+        setTimeout(pollWorker, 2000);
+        setTimeout(pollWorker, 4500);
+        if (retry) {
+          setTimeout(() => {
+            if (!isDone(cmd)) sendCmd(cmd, false);
+          }, 8000);
+        }
       } else {
         if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
       }
