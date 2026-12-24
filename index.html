@@ -12,7 +12,7 @@
     .sd-hdr { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 2px; padding: 0 2px; }
     .sd-title { display: flex; align-items: center; gap: 5px; font-size: clamp(10.5px, 3.5vw, 15.5px); line-height: 1.25; font-weight: 800; color: #a855f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.3px; }
     .sd-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .sd-mode { background: #1e293b; padding: 3px 6px; border-radius: 12px; font-size: clamp(10px, 2.9vw, 12px); line-height: 1.2; font-weight: 800; color: #fbbf24; border: 1px solid #475569; white-space: nowrap; }
+    .sd-mode { background: #1e293b; border-radius: 12px; padding: 3px 6px; font-size: clamp(10px, 2.9vw, 12px); line-height: 1.2; font-weight: 800; color: #fbbf24; border: 1px solid #475569; white-space: nowrap; }
     .sd-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; display: inline-block; flex-shrink: 0; }
     .sd-dot.ok { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
     .sd-svg { width: 100%; height: auto; max-height: 27vh; display: block; margin: 0 auto; }
@@ -22,15 +22,14 @@
     .sd-card-lbl { font-size: 10.5px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.2px; font-weight: 600; }
     .sd-card-val { font-size: clamp(13.5px, 4vw, 15.5px); font-weight: 800; color: #f8fafc; margin-top: 1px; }
     .sd-card-sub { font-size: 12.5px; color: #cbd5e1; font-weight: 700; margin-top: 3px; }
-    .sd-ctrls { display: flex; flex-direction: column; justify-content: space-evenly; flex-grow: 1; margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; gap: 7px; }
-    .sd-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .sd-dual { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .sd-amps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-    .sd-btn { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: clamp(8.5px, 1.45vh, 12px) 2px; font-size: clamp(12.5px, 3.7vw, 14px); font-weight: 800; cursor: pointer; text-align: center; transition: 0.15s; }
+    .sd-ctrls { display: flex; flex-direction: column; justify-content: space-evenly; flex-grow: 1; margin-top: 4px; padding-top: 4px; border-top: 1px solid #1e293b; gap: 6px; }
+    .sd-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .sd-dual { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .sd-amps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .sd-btn { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: clamp(8.5px, 1.5vh, 12px) 2px; font-size: clamp(12.5px, 3.7vw, 14px); font-weight: 800; cursor: pointer; text-align: center; transition: 0.15s; }
     .sd-btn:active { transform: scale(0.96); }
     .sd-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 8px rgba(56,189,248,0.45); }
     .sd-btn.bms-on { background: #15803d; border-color: #4ade80; color: #fff; box-shadow: 0 0 8px rgba(74,222,128,0.35); }
-
     .sd-modal { display: block; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #38bdf8; margin-bottom: 8px; }
     .sd-modal.hide { display: none; }
     .sd-inp { width: 100%; box-sizing: border-box; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 7px; margin: 4px 0 8px; font-size: 12px; }
@@ -45,14 +44,16 @@
 <body>
 <div id="solar-dash">
   <div class="sd-hdr">
-    <div class="sd-title"><span class="sd-dot" id="mqtt-dot"></span> ⚡ CEC Anern 6200 + JK BMS</div>
+    <div class="sd-title"><span class="sd-dot" id="mqtt-dot"></span> ⚡ СЕС Anern 6200 + JK BMS</div>
     <div class="sd-right">
       <div class="sd-mode" id="t-mode">---</div>
     </div>
   </div>
-  <div class="sd-modal" id="cfg-box">
-    <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:4px;">Cloudflare Worker</div>
+  <div class="sd-modal hide" id="cfg-box">
     <input class="sd-inp" id="c-host" placeholder="Host">
+    <input class="sd-inp" id="c-user" placeholder="User">
+    <input class="sd-inp" id="c-pass" placeholder="Pass">
+    <input class="sd-inp" id="c-pref" placeholder="Prefix">
     <button class="sd-save" id="btn-save">Зберегти</button>
     <div id="st-msg"></div>
   </div>
@@ -63,25 +64,20 @@
     <line id="l-bat2" x1="166" y1="133" x2="107" y2="167" stroke="#facc15" stroke-width="2.5" class="flow-off"/>
     <line id="l-load" x1="238" y1="128" x2="297" y2="162" stroke="#fb923c" stroke-width="2.5" class="flow-off"/>
     <line id="l-load2" x1="234" y1="133" x2="293" y2="167" stroke="#38bdf8" stroke-width="2.5" class="flow-off"/>
-
-    <rect x="8" y="8" width="132" height="60" rx="10" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+    <rect x="8" y="8" width="132" height="58" rx="10" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
     <text x="74" y="25" text-anchor="middle" fill="#fde047" font-size="11.5" font-weight="800">☀️ Сонце</text>
-    <text id="t-pv-w" x="74" y="45" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">0 W</text>
-    <text id="t-pv-v" x="74" y="60" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">0 V</text>
-
-    <rect x="260" y="8" width="132" height="60" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+    <text id="t-pv-w" x="74" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">0 W</text>
+    <text id="t-pv-v" x="74" y="58" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">0 V</text>
+    <rect x="260" y="8" width="132" height="58" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
     <text x="326" y="25" text-anchor="middle" fill="#7dd3fc" font-size="11.5" font-weight="800">🔌 Мережа</text>
-    <text id="t-grid-w" x="326" y="45" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">0 W</text>
-    <text id="t-grid-vf" x="326" y="60" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">0 V | 50.0 Hz</text>
-
+    <text id="t-grid-w" x="326" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">0 W</text>
+    <text id="t-grid-vf" x="326" y="58" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">0 V | 50.0 Hz</text>
     <rect x="160" y="96" width="80" height="44" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="2.5"/>
     <text x="200" y="116" text-anchor="middle" fill="#c084fc" font-size="11.5" font-weight="800">ІНВЕРТОР</text>
     <text x="200" y="132" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800">6.2 kW</text>
-
     <rect id="r-bat" x="8" y="164" width="184" height="54" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="2"/>
     <text id="t-bat-soc" x="100" y="185" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="800">🔋 АКБ: --% (0W)</text>
     <text id="t-bat" x="100" y="207" text-anchor="middle" fill="#4ade80" font-size="14.5" font-weight="800">0.00V | 0.0A</text>
-
     <rect x="260" y="164" width="132" height="54" rx="10" fill="#1e293b" stroke="#fb923c" stroke-width="2"/>
     <text x="326" y="180" text-anchor="middle" fill="#fdba74" font-size="11.5" font-weight="800">🏠 Дім</text>
     <text id="t-load-w" x="326" y="198" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">0 W</text>
@@ -94,7 +90,7 @@
     </div>
     <div class="sd-card">
       <div class="sd-card-lbl">📅 Поточний рік</div>
-      <div class="sd-card-val" id="s-pv-yr">1840.07 kWh</div>
+      <div class="sd-card-val" id="s-pv-yr">0.00 kWh</div>
     </div>
     <div class="sd-card">
       <div class="sd-card-lbl" style="font-size:11.5px;">🔌 МЕРЕЖА</div>
@@ -103,10 +99,10 @@
     </div>
     <div class="sd-card">
       <div class="sd-card-lbl" style="font-size:11.5px;">📅 МЕРЕЖА</div>
-      <div class="sd-card-val" id="s-grid-yr">Рік: 0.00 kWh</div>
-      <div class="sd-card-sub" id="s-grid-mon-zn">Міс: ☀️ 0.00 &nbsp;|&nbsp; 🌙 0.00</div>
+      <div class="sd-card-val" id="s-grid-yr">Рік: 22728 kWh</div>
+      <div class="sd-card-sub" id="s-grid-mon-zn">Міс: ☀️ 0.0 &nbsp;|&nbsp; 🌙 0.0</div>
     </div>
-    <div class="sd-card">
+       <div class="sd-card">
       <div class="sd-card-lbl">📊 Розбіг комірок (Δ)</div>
       <div class="sd-card-val" id="s-delta">0.000 V</div>
     </div>
@@ -149,7 +145,6 @@
   const $ = (s) => document.querySelector(s);
   const cfgBox = $('#cfg-box');
   const stMsg = $('#st-msg');
-
   let pvD = 0, pvM = 0, pvW = 0, loadW = 0, batV = 0, batA = 0, batSoc = 0, tempInv = 0, tempBat = 0, batIn = 0, batOut = 0, gridV = 0, gridF = 50.0, invMode = '';
 
   const updPv = () => { $('#s-pv-dm').textContent = `${(isNaN(pvD)?0:pvD).toFixed(2)} / ${(isNaN(pvM)?0:pvM).toFixed(1)} kWh`; };
@@ -214,7 +209,6 @@
       const pvCoversAll = pvForLoad && pvLeftForLoad >= loadW * 0.95;
       const pvPartial = pvForLoad && pvLeftForLoad < loadW * 0.95;
       const fromBat = !hasGrid || (isSbu && batA < -0.5) || (!isSbu && batA < -1.5);
-      
       if (pvCoversAll) {
         lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
       } else if (pvPartial && fromBat) {
@@ -233,12 +227,10 @@
     } else {
       lLoad.setAttribute('class', 'flow-off');
     }
-
     updGrid();
   };
 
   cfgBox.classList.add('hide');
-
   const WORKER_URL = ['https:/', 'tiny-truth-0d13.grom-len-1971.workers.dev', '?key=anern6200_jkbms_2026'].join('/');
 
   const parseState = (raw) => {
@@ -286,18 +278,17 @@
     $('#btn-snu').classList.toggle('active', p[23] === '1');
     $('#btn-bms').classList.toggle('bms-on', p[24] === '1');
 
-    const curAmp = String(Math.round(parseFloat(p[25]) || 0));
+    const curAmp = Math.round(parseFloat(p[25]) || 0);
     document.querySelectorAll('.amp-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.val === curAmp);
+      b.classList.toggle('active', curAmp === parseInt(b.textContent.replace(/\D/g, ''), 10));
     });
 
     if (p.length >= 32) {
       $('#s-grid-day').textContent = `Доба: ${(parseFloat(p[26])||0).toFixed(2)} kWh`;
       $('#s-grid-day-zn').innerHTML = `☀️ ${(parseFloat(p[27])||0).toFixed(2)} &nbsp;|&nbsp; 🌙 ${(parseFloat(p[28])||0).toFixed(2)}`;
-      $('#s-grid-yr').textContent = `Рік: ${(parseFloat(p[31])||0).toFixed(2)} kWh`;
-      $('#s-grid-mon-zn').innerHTML = `Міс: ☀️ ${(parseFloat(p[29])||0).toFixed(2)} &nbsp;|&nbsp; 🌙 ${(parseFloat(p[30])||0).toFixed(2)}`;
+      $('#s-grid-yr').textContent = `Рік: ${Math.round(22727.53 + (parseFloat(p[31])||0))} kWh`;
+      $('#s-grid-mon-zn').innerHTML = `Міс: ☀️ ${(parseFloat(p[29])||0).toFixed(1)} &nbsp;|&nbsp; 🌙 ${(parseFloat(p[30])||0).toFixed(1)}`;
     }
-
     updBat();
   };
 
@@ -318,68 +309,8 @@
     }
   };
 
-  $('#btn-save').onclick = () => {
-    cfgBox.classList.add('hide');
-    pollWorker();
-  };
+  $('#btn-save').onclick = () => { cfgBox.classList.add('hide'); pollWorker(); };
 
   const isDone = (cmd) => {
     if (cmd === 'SBU') return $('#btn-sbu').classList.contains('active');
     if (cmd === 'SUB') return $('#btn-sub').classList.contains('active');
-    if (cmd === 'UTI') return $('#btn-uti').classList.contains('active');
-    if (cmd === 'OSO') return $('#btn-oso').classList.contains('active');
-    if (cmd === 'CSO') return $('#btn-cso').classList.contains('active');
-    if (cmd === 'SNU') return $('#btn-snu').classList.contains('active');
-    if (cmd === 'CHG_ON') return $('#btn-bms').classList.contains('bms-on');
-    if (cmd === 'CHG_OFF') return !$('#btn-bms').classList.contains('bms-on');
-    if (cmd.startsWith('AMP_')) {
-      const v = cmd.slice(4);
-      return [...document.querySelectorAll('.amp-btn')].some(b => b.classList.contains('active') && b.textContent.replace(/\D/g, '') === v);
-    }
-    return true;
-  };
-
-  const sendCmd = async (cmd, retry = true) => {
-    const modeEl = $('#t-mode');
-    if (modeEl) modeEl.textContent = `⏳ ${cmd}...`;
-    try {
-      const res = await fetch(WORKER_URL + '&t=' + Date.now(), {
-        method: 'POST',
-        cache: 'no-store',
-        body: String(cmd).trim()
-      });
-      if (res.ok) {
-        if (modeEl) modeEl.textContent = `✅ ${cmd}`;
-        setTimeout(pollWorker, 2000);
-        setTimeout(pollWorker, 4500);
-        if (retry) {
-          setTimeout(() => {
-            if (!isDone(cmd)) sendCmd(cmd, false);
-          }, 8000);
-        }
-      } else {
-        if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
-      }
-    } catch (e) {
-      if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
-    }
-  };
-
-  $('#btn-sbu').onclick = () => sendCmd('SBU');
-  $('#btn-sub').onclick = () => sendCmd('SUB');
-  $('#btn-uti').onclick = () => sendCmd('UTI');
-  $('#btn-oso').onclick = () => sendCmd('OSO');
-  $('#btn-cso').onclick = () => sendCmd('CSO');
-  $('#btn-snu').onclick = () => sendCmd('SNU');
-  $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('bms-on') ? 'CHG_OFF' : 'CHG_ON');
-  $('#btn-rst').onclick = () => sendCmd('RST');
-  document.querySelectorAll('.amp-btn').forEach(b => {
-    b.onclick = () => sendCmd('AMP_' + b.textContent.replace(/\D/g, ''));
-  });
-
-  pollWorker();
-  setInterval(pollWorker, 2500);
-})();
-</script>
-</body>
-</html>
