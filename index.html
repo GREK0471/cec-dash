@@ -287,7 +287,7 @@
       const mDay = parseFloat(p[29]) || 0;
       const mNight = parseFloat(p[30]) || 0;
       const totRes = 13868.96 + mDay + 8860.31 + mNight;
-      $('#s-grid-day').textContent = `Доба: ${(parseFloat(p[26])||0).toFixed(2)} kWh`;
+      $('#s-grid-day').textContent = `Місяць: ${(parseFloat(p[26])||0).toFixed(2)} kWh`;
       $('#s-grid-day-zn').innerHTML = `☀️ ${(parseFloat(p[27])||0).toFixed(2)} &nbsp;|&nbsp; 🌙 ${(parseFloat(p[28])||0).toFixed(2)}`;
       $('#s-grid-yr').textContent = `Всього: ${Math.round(totRes)} kWh`;
       $('#s-grid-mon-zn').innerHTML = `☀️ ${Math.round(13868.96 + mDay)} &nbsp;|&nbsp; 🌙 ${Math.round(8860.31 + mNight)}`;
@@ -349,13 +349,14 @@
       if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
     }
   };
-
-  $('#btn-sbu').onclick = () => sendCmd('SBU');
-  $('#btn-sub').onclick = () => sendCmd('SUB');
-  $('#btn-uti').onclick = () => sendCmd('UTI');
-  $('#btn-oso').onclick = () => sendCmd('OSO');
-  $('#btn-cso').onclick = () => sendCmd('CSO');
-  $('#btn-snu').onclick = () => sendCmd('SNU');
+  
+  const setGrp = (ids, activeId) => ids.forEach(id => $(id).classList.toggle('active', id === activeId));
+  $('#btn-sbu').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-sbu'); sendCmd('SBU'); };
+  $('#btn-sub').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-sub'); sendCmd('SUB'); };
+  $('#btn-uti').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-uti'); sendCmd('UTI'); };
+  $('#btn-oso').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-oso'); sendCmd('OSO'); };
+  $('#btn-cso').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-cso'); sendCmd('CSO'); };
+  $('#btn-snu').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-snu'); sendCmd('SNU'); };
   $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('bms-on') ? 'CHG_OFF' : 'CHG_ON');
   $('#btn-rst').onclick = () => sendCmd('RST');
   document.querySelectorAll('.amp-btn').forEach(b => {
