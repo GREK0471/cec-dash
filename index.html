@@ -141,3 +141,131 @@
   </div>
 </div>
 <script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const cfgBox = $('#cfg-box');
+  const stMsg = $('#st-msg');
+  let pvD = 0, pvM = 0, pvW = 0, loadW = 0, batV = 0, batA = 0, batSoc = 0, tempInv = 0, tempBat = 0, batIn = 0, batOut = 0, gridV = 0, gridF = 50.0, invMode = '';
+
+  const updPv = () => { $('#s-pv-dm').textContent = `${(isNaN(pvD)?0:pvD).toFixed(2)} / ${(isNaN(pvM)?0:pvM).toFixed(1)} kWh`; };
+  const updTemp = () => { $('#s-temp').textContent = `${tempInv}° / ${tempBat}°C`; };
+  const updGrid = () => {
+    const active = gridV > 170 && invMode.includes('Line');
+    $('#l-grid').setAttribute('class', active ? 'flow-on' : 'flow-off');
+    let gW = 0;
+    if (active) {
+      const batChg = batA > 0 ? (batV * batA) : 0;
+      gW = Math.max(0, Math.round(loadW - pvW + batChg));
+    }
+    $('#t-grid-w').textContent = active ? `~${gW} W` : '0 W';
+    $('#t-grid-vf').textContent = `${Math.round(gridV)} V | ${gridF.toFixed(1)} Hz`;
+  };
+  const updBat = () => {
+    const rectEl = $('#r-bat'), socEl = $('#t-bat-soc'), valEl = $('#t-bat'), ioEl = $('#s-bat-io');
+    const lBat = $('#l-bat'), lBat2 = $('#l-bat2'), lLoad = $('#l-load'), lLoad2 = $('#l-load2');
+    const inTxt = `+${(isNaN(batIn)?0:batIn).toFixed(2)}`, outTxt = `-${(isNaN(batOut)?0:batOut).toFixed(2)} kWh`;
+    const batW = Math.round(batV * batA);
+    const wTxt = batW > 0 ? `+${batW}W` : `${batW}W`;
+    const hasPv = pvW > 15;
+    const hasGrid = gridV > 160;
+    const isSbu = $('#btn-sbu')?.classList.contains('active');
+    const isOso = $('#btn-oso')?.classList.contains('active');
+
+    socEl.textContent = `🔋 АКБ: ${batSoc}% (${wTxt})`;
+    valEl.textContent = `${batV.toFixed(2)}V | ${batA > 0 ? '+' : ''}${batA.toFixed(1)}A`;
+
+    lBat2.setAttribute('class', 'flow-off');
+    if (batA > 0.5) {
+      const pvSurplus = Math.max(0, pvW - loadW);
+      const fromPv = hasPv && (isOso || pvSurplus > 30 || !hasGrid);
+      const fromGrid = hasGrid && !isOso && (batW > pvSurplus + 40 || !hasPv);
+
+      if (fromPv && fromGrid) {
+        rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#facc15'); valEl.setAttribute('fill', '#38bdf8');
+        lBat.setAttribute('stroke', '#38bdf8'); lBat.setAttribute('class', 'flow-on');
+        lBat2.setAttribute('stroke', '#facc15'); lBat2.setAttribute('class', 'flow-on');
+      } else if (fromPv) {
+        rectEl.setAttribute('stroke', '#facc15'); socEl.setAttribute('fill', '#facc15'); valEl.setAttribute('fill', '#facc15');
+        lBat.setAttribute('stroke', '#facc15'); lBat.setAttribute('class', 'flow-on');
+      } else {
+        rectEl.setAttribute('stroke', '#38bdf8'); socEl.setAttribute('fill', '#38bdf8'); valEl.setAttribute('fill', '#38bdf8');
+        lBat.setAttribute('stroke', '#38bdf8'); lBat.setAttribute('class', 'flow-on');
+      }
+      ioEl.innerHTML = `<span style="color:#38bdf8">${inTxt}</span> / <span style="color:#94a3b8">${outTxt}</span>`;
+    } else if (batA < -0.5) {
+      rectEl.setAttribute('stroke', '#f87171'); socEl.setAttribute('fill', '#f87171'); valEl.setAttribute('fill', '#f87171');
+      lBat.setAttribute('stroke', '#f87171'); lBat.setAttribute('class', 'flow-rev');
+      ioEl.innerHTML = `<span style="color:#94a3b8">${inTxt}</span> / <span style="color:#f87171">${outTxt}</span>`;
+    } else {
+      rectEl.setAttribute('stroke', '#4ade80'); socEl.setAttribute('fill', '#4ade80'); valEl.setAttribute('fill', '#4ade80');
+      lBat.setAttribute('stroke', '#4ade80'); lBat.setAttribute('class', 'flow-off');
+      ioEl.innerHTML = `<span style="color:#4ade80">${inTxt} / ${outTxt}</span>`;
+    }
+
+    lLoad2.setAttribute('class', 'flow-off');
+    if (loadW > -1) {
+      const pvLeftForLoad = Math.max(0, pvW - Math.max(0, batW));
+      const pvForLoad = pvLeftForLoad > 25;
+      const pvCoversAll = pvForLoad && pvLeftForLoad >= loadW * 0.95;
+      const pvPartial = pvForLoad && pvLeftForLoad < loadW * 0.95;
+      const fromBat = !hasGrid || (isSbu && batA < -0.5) || (!isSbu && batA < -1.5);
+      if (pvCoversAll) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+      } else if (pvPartial && fromBat) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+        lLoad2.setAttribute('stroke', '#f87171'); lLoad2.setAttribute('class', 'flow-on');
+      } else if (pvPartial && hasGrid) {
+        lLoad.setAttribute('stroke', '#facc15'); lLoad.setAttribute('class', 'flow-on');
+        lLoad2.setAttribute('stroke', '#38bdf8'); lLoad2.setAttribute('class', 'flow-on');
+      } else if (fromBat) {
+        lLoad.setAttribute('stroke', '#f87171'); lLoad.setAttribute('class', 'flow-on');
+      } else if (hasGrid) {
+        lLoad.setAttribute('stroke', '#38bdf8'); lLoad.setAttribute('class', 'flow-on');
+      } else {
+        lLoad.setAttribute('stroke', '#fb923c'); lLoad.setAttribute('class', 'flow-on');
+      }
+    } else {
+      lLoad.setAttribute('class', 'flow-off');
+    }
+    updGrid();
+  };
+
+  cfgBox.classList.add('hide');
+  const WORKER_URL = ['https:/', 'tiny-truth-0d13.grom-len-1971.workers.dev', '?key=anern6200_jkbms_2026'].join('/');
+
+  const parseState = (raw) => {
+    const p = raw.trim().split('|');
+    if (p.length < 26) return;
+
+    pvW = parseFloat(p[0]) || 0;
+    $('#t-pv-w').textContent = `${Math.round(pvW)} W`;
+    $('#l-pv').setAttribute('class', pvW > 15 ? 'flow-on' : 'flow-off');
+    $('#t-pv-v').textContent = `${Math.round(parseFloat(p[1]) || 0)} V`;
+
+    pvD = parseFloat(p[2]) || 0;
+    pvM = parseFloat(p[3]) || 0;
+    updPv();
+    $('#s-pv-yr').textContent = `${(parseFloat(p[4]) || 0).toFixed(2)} kWh`;
+
+    batIn = parseFloat(p[5]) || 0;
+    batOut = parseFloat(p[6]) || 0;
+
+    gridV = parseFloat(p[7]) || 0;
+    gridF = parseFloat(p[8]) || 50.0;
+
+    loadW = parseFloat(p[9]) || 0;
+    $('#t-load-w').textContent = `${Math.round(loadW)} W`;
+    $('#l-load').setAttribute('class', loadW > 10 ? 'flow-on' : 'flow-off');
+    $('#t-load-pct').textContent = `${Math.round(parseFloat(p[10]) || 0)}%`;
+
+    batV = parseFloat(p[11]) || 0;
+    batA = parseFloat(p[12]) || 0;
+    batSoc = Math.round(parseFloat(p[13]) || 0);
+    $('#s-delta').textContent = `${(parseFloat(p[14]) || 0).toFixed(3)} V`;
+
+    tempInv = Math.round(parseFloat(p[15]) || 0);
+    tempBat = Math.round(parseFloat(p[16]) || 0);
+    updTemp();
+
+    invMode = p[17] || '---';
+    $('#t-mode').textContent = invMode;
