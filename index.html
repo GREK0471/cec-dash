@@ -350,13 +350,12 @@
     }
   };
   
-  const setGrp = (ids, activeId) => ids.forEach(id => $(id).classList.toggle('active', id === activeId));
-  $('#btn-sbu').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-sbu'); sendCmd('SBU'); };
-  $('#btn-sub').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-sub'); sendCmd('SUB'); };
-  $('#btn-uti').onclick = () => { setGrp(['#btn-sbu','#btn-sub','#btn-uti'], '#btn-uti'); sendCmd('UTI'); };
-  $('#btn-oso').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-oso'); sendCmd('OSO'); };
-  $('#btn-cso').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-cso'); sendCmd('CSO'); };
-  $('#btn-snu').onclick = () => { setGrp(['#btn-oso','#btn-cso','#btn-snu'], '#btn-snu'); sendCmd('SNU'); };
+  $('#btn-sbu').onclick = () => sendCmd('SBU');
+  $('#btn-sub').onclick = () => sendCmd('SUB');
+  $('#btn-uti').onclick = () => sendCmd('UTI');
+  $('#btn-oso').onclick = () => sendCmd('OSO');
+  $('#btn-cso').onclick = () => sendCmd('CSO');
+  $('#btn-snu').onclick = () => sendCmd('SNU'); 
   $('#btn-bms').onclick = () => sendCmd($('#btn-bms').classList.contains('bms-on') ? 'CHG_OFF' : 'CHG_ON');
   $('#btn-rst').onclick = () => sendCmd('RST');
   document.querySelectorAll('.amp-btn').forEach(b => {
