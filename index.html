@@ -286,11 +286,11 @@
     if (p.length >= 32) {
       const mDay = parseFloat(p[29]) || 0;
       const mNight = parseFloat(p[30]) || 0;
-      const totRes = 13868.96 + mDay + 8860.31 + mNight;
+      const totRes = 13870.49 + mDay + 8861.99 + mNight;
       $('#s-grid-day').textContent = `Місяць: ${(parseFloat(p[26])||0).toFixed(2)} kWh`;
       $('#s-grid-day-zn').innerHTML = `☀️ ${(parseFloat(p[27])||0).toFixed(2)} &nbsp;|&nbsp; 🌙 ${(parseFloat(p[28])||0).toFixed(2)}`;
       $('#s-grid-yr').textContent = `Всього: ${Math.round(totRes)} kWh`;
-      $('#s-grid-mon-zn').innerHTML = `☀️ ${Math.round(13868.96 + mDay)} &nbsp;|&nbsp; 🌙 ${Math.round(8860.31 + mNight)}`;
+      $('#s-grid-mon-zn').innerHTML = `☀️ ${Math.round(13870.49 + mDay)} &nbsp;|&nbsp; 🌙 ${Math.round(8861.99 + mNight)}`;
     }
     updBat();
   };
