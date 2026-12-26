@@ -335,7 +335,7 @@
     if (modeEl) modeEl.textContent = `⏳ ${cmd}...`;
     try {
       const res = await fetch(WORKER_URL + '&t=' + Date.now(), {
-        method: 'POST', cache: 'no-store', body: String(cmd).trim()
+        method: 'POST', body: String(cmd).trim()
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ ${cmd}`;
