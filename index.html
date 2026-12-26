@@ -339,8 +339,10 @@
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ ${cmd}`;
-        setTimeout(pollWorker, 8000);
-        setTimeout(pollWorker, 14000);
+        setTimeout(pollWorker, 3500);
+        setTimeout(pollWorker, 6000);
+        setTimeout(pollWorker, 9000);
+        
       } else {
         if (modeEl) modeEl.textContent = '❌';
       } 
