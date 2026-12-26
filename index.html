@@ -296,7 +296,7 @@
 
   const pollWorker = async () => {
     try {
-      const res = await fetch(WORKER_URL + (WORKER_URL.includes('?') ? '&t=' : '?t=') + Date.now(), { cache: 'no-store' });
+      const res = await fetch(WORKER_URL);
       if (res.ok) {
         const txt = await res.text();
         if (txt && txt.includes('|')) {
@@ -333,9 +333,9 @@
     const modeEl = $('#t-mode');
     if (modeEl) modeEl.textContent = `⏳ ${cmd}...`;
     try {
-      const res = await fetch(WORKER_URL + '&t=' + Date.now(), {
-        method: 'POST', cache: 'no-store', body: String(cmd).trim()
-      });
+    const res = await fetch(WORKER_URL, {
+    method: 'POST', body: String(cmd).trim()
+    });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ ${cmd}`;
         setTimeout(pollWorker, 8000);
