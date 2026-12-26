@@ -339,13 +339,12 @@
       });
       if (res.ok) {
         if (modeEl) modeEl.textContent = `✅ ${cmd}`;
-        setTimeout(pollWorker, 2000);
-        setTimeout(pollWorker, 4500);
-        if (retry) { setTimeout(() => { if (!isDone(cmd)) sendCmd(cmd, false); }, 8000); }
+        setTimeout(pollWorker, 8000);
+        setTimeout(pollWorker, 14000);
       } else {
-        if (modeEl) modeEl.textContent = `❌ Помилка: ${res.status}`;
-      }
-    } catch (e) {
+        if (modeEl) modeEl.textContent = '❌';
+      } 
+      } catch (e) {
       if (modeEl) modeEl.textContent = '❌ Немає зв\'язку';
     }
   };
