@@ -171,8 +171,8 @@
     const isSbu = $('#btn-sbu')?.classList.contains('active');
     const isOso = $('#btn-oso')?.classList.contains('active');
 
-    socEl.textContent = `🔋 АКБ: ${batSoc}% (${batA > 0 ? '+' : ''}${batA.toFixed(1)}A)`;
-    valEl.textContent = `${batV.toFixed(2)}V | ${wTxt}`;
+    socEl.textContent = `🔋 АКБ: ${batSoc}% (${batV.toFixed(2)}V)`;
+    valEl.textContent = `${batA > 0 ? '+' : ''}${batA.toFixed(1)}A | ${wTxt}`;
 
     lBat2.setAttribute('class', 'flow-off');
     if (batA > 0.5) {
