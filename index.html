@@ -44,8 +44,9 @@
 <body>
 <div id="solar-dash">
   <div class="sd-hdr">
-    <div class="sd-title"><span class="sd-dot" id="mqtt-dot"></span> ⚡ СЕС Anern 6200 + JK BMS</div>
-    <div class="sd-right">
+    <div class="sd-title"><span class="sd-dot" id="mqtt-dot"></span> ⚡ СЕС Anern 6200 + JK BMS</div> 
+    <div class="sd-right" style="display:flex;align-items:center;gap:6px;">
+      <button id="btn-lock" type="button" title="Блокування кнопок" style="width:28px;height:28px;border-radius:7px;border:1.5px solid #f87171;background:rgba(248,113,113,0.16);color:#f87171;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex-shrink:0;"></button>
       <div class="sd-mode" id="t-mode">---</div>
     </div>
   </div>
@@ -268,7 +269,17 @@
     updTemp();
 
     invMode = p[17] || '---';
-    $('#t-mode').textContent = invMode;
+    const modeBox = $('#t-mode');
+    modeBox.textContent = invMode;
+    if (invMode.includes('Line')) {
+      modeBox.style.borderColor = '#38bdf8';
+      modeBox.style.color = '#38bdf8';
+      modeBox.style.background = 'rgba(56,189,248,0.14)';
+    } else if (invMode.includes('Battery')) {
+      modeBox.style.borderColor = '#f87171';
+      modeBox.style.color = '#f87171';
+      modeBox.style.background = 'rgba(248,113,113,0.14)';
+    }
 
     $('#btn-sbu').classList.toggle('active', p[18] === '1');
     $('#btn-sub').classList.toggle('active', p[19] === '1');
@@ -329,8 +340,26 @@
     }
     return true;
   };
-
-  const sendCmd = async (cmd, retry = true) => {
+  let isUnlocked = false, lockTimer = null;
+  const svgLocked = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const svgUnlocked = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-1.9"/></svg>';
+  const setLock = (open) => {
+    isUnlocked = open;
+    clearTimeout(lockTimer);
+    const b = $('#btn-lock');
+    if (b) {
+      b.innerHTML = open ? svgUnlocked : svgLocked;
+      b.style.borderColor = open ? '#4ade80' : '#f87171';
+      b.style.color = open ? '#4ade80' : '#f87171';
+      b.style.background = open ? 'rgba(74,222,128,0.18)' : 'rgba(248,113,113,0.16)';
+    }
+    document.querySelectorAll('.sd-btn, .amp-btn').forEach(el => el.style.opacity = open ? '1' : '0.68');
+    if (open) lockTimer = setTimeout(() => setLock(false), 15000);
+  };
+  if ($('#btn-lock')) { $('#btn-lock').onclick = () => setLock(!isUnlocked); setLock(false); }
+    const sendCmd = async (cmd, retry = true) => {
+    if (!isUnlocked) return;
+    setLock(true);      
     const modeEl = $('#t-mode');
     if (modeEl) modeEl.textContent = `⏳ ${cmd}...`;
     try {
